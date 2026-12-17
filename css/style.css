@@ -120,23 +120,6 @@ body {
   gap: 12px;
 }
 
-.lang-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: var(--radius-badge);
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  background: var(--accent-km);
-  color: var(--accent-km-ink);
-  box-shadow: var(--shadow-badge);
-  user-select: none;
-}
 
 .offline-pill {
   font-size: 13px;
@@ -891,9 +874,8 @@ button.systems-label { appearance: none; background: none; border: none; font-fa
 .lemma-grid > .break { flex-basis: 100%; height: 0; }
 .lemma-group { display: flex; max-width: 100%; }
 .lemma-mark { position: relative; align-self: flex-start; padding: 12px 6px 0; border-radius: var(--radius-badge); font-family: var(--font-khmer), var(--font-sans); font-size: 22px; line-height: 1.5; color: var(--ink-quiet); cursor: help; }
-.tip { position: absolute; z-index: 2; top: 100%; left: 0; width: max-content; max-width: min(240px, 60vw); padding: 7px 11px; border-radius: var(--radius-btn); background: var(--ink-strong); color: var(--bg-surface); font-family: var(--font-sans); font-size: 14px; line-height: 1.4; visibility: hidden; opacity: 0; transition: opacity 0.12s ease; pointer-events: none; }
-.tip-left .tip { left: auto; right: 0; }
-.lemma-mark:hover .tip, .lemma-mark:focus .tip { visibility: visible; opacity: 1; }
+.tip { position: absolute; z-index: 2; top: 100%; left: 0; width: max-content; max-width: min(240px, 60vw); padding: 7px 11px; border-radius: var(--radius-btn); background: var(--ink-strong); color: var(--bg-surface); font-family: var(--font-sans); font-size: 14px; line-height: 1.4; display: none; pointer-events: none; }
+.lemma-mark:hover .tip, .lemma-mark:focus .tip { display: block; }
 .lemma-card { max-width: 100%; }
 .lemma-card.is-lit { border-color: var(--accent-km); }
 .lemma-reading-line > :last-child { overflow-wrap: anywhere; }
@@ -924,8 +906,6 @@ button.systems-label { appearance: none; background: none; border: none; font-fa
 .how-block p a { color: var(--ink); text-underline-offset: 3px; }
 .how-block p a:hover { color: var(--accent-km); }
 .legend-note { flex-wrap: wrap; gap: 2px 14px; }
-/* The badge red, dark enough for white text at 4.5:1. */
-.lang-badge { background: #d3383e; }
 /* A card is a box with a button over it, so that the article link can be a link of its own. */
 .lemma-card { position: relative; }
 .lemma-open { appearance: none; background: none; border: none; font: inherit; color: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 6px; flex: 1; }
@@ -935,14 +915,26 @@ button.systems-label { appearance: none; background: none; border: none; font-fa
 .lemma-meaning { width: 0; min-width: 100%; margin-top: 2px; padding-top: 7px; border-top: 1px solid var(--border-subtle); font-family: var(--font-serif); font-size: 16px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .article-link { position: relative; z-index: 1; align-self: flex-start; font-size: 13px; color: var(--ink-muted); }
 .article-link:hover { color: var(--ink); }
-.wordmark svg { display: block; height: 34px; width: auto; }
-.brand { align-items: flex-end; gap: 4px 14px; }
-.brand .tagline { padding-bottom: 2px; }
+.wordmark svg { height: 34px; width: auto; }
+/* The tagline stands on the same line as the letters of the wordmark. */
+.brand { align-items: baseline; gap: 4px 14px; }
+.wordmark { line-height: 0; }
+.wordmark svg { display: inline-block; vertical-align: baseline; margin-bottom: -1px; }
 /* Blends in like the cross, and takes a frame when pointed at. */
 .btn-copy { border-color: transparent; background: none; box-shadow: none; color: var(--ink-muted); }
 .btn-copy:hover { border-color: var(--border-subtle); background: var(--hover-tint); box-shadow: none; color: var(--ink); }
 /* Cambo has one weight and a larger x-height than most serifs. */
-.section-title { font-weight: 400; }
+.section-title, .card-label { font-family: var(--font-serif); font-size: 22px; font-weight: 400; line-height: 1.3; }
+/* Everything below the panels starts where the frame inside the panel does: its padding and border. */
+:root { --inset: 21px; }
+.section-block { padding-inline: var(--inset); }
+details.folded-section summary, .folded-body { padding-inline: var(--inset); }
+.results-panel .systems-bar { margin-top: 12px; padding: 0; }
+.site-footer { max-width: 960px; margin: 0 auto; padding: 0 24px 40px; font-family: var(--font-serif); font-size: 15px; line-height: 1.6; color: var(--ink-muted); }
+.site-footer p { padding-inline: var(--inset); }
+.site-footer a { color: inherit; text-underline-offset: 3px; }
+.site-footer a:hover { color: var(--accent-km); }
+.app-shell { padding-bottom: 28px; }
 .tagline { font-size: 16px; }
 .how-grid, .meanings { font-size: 17px; }
 .lemma-meaning { font-size: 15px; }
@@ -954,6 +946,7 @@ button.systems-label { appearance: none; background: none; border: none; font-fa
 .sign-note { padding-top: 8px; border-top: 1px solid var(--border-subtle); font-size: 14px; line-height: 1.45; }
 .sign-note b { display: block; margin-bottom: 4px; }
 .result-text:empty::before { content: "—"; color: var(--ink-muted); }
+.source-note { display: block; font-size: 14px; line-height: 1.45; color: var(--ink-muted); }
 .how-lead { grid-column: 1 / -1; }
 .online { margin-top: 16px; }
 .online .field-help { margin-left: 31px; }
@@ -1037,4 +1030,7 @@ button.systems-label { appearance: none; background: none; border: none; font-fa
   .result-row .btn-copy { justify-self: end; margin-top: 0; width: 44px; min-height: 44px; }
   .icon-btn { width: 44px; height: 44px; margin: -5px -8px -5px 0; }
   .brand { row-gap: 9px; }
+  :root { --inset: 16px; }
+  .app-shell { padding-bottom: 24px; }
+  .site-footer { padding: 0 16px 32px; }
 }

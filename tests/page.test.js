@@ -38,6 +38,11 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.type("ខ្មែរ។ 3.12 ខ្មែរៗ");
     assert.deepEqual(await b.run(`[...document.querySelectorAll(".lemma-mark")].map(n => n.firstChild.data)`), ["។", "3.12", "ៗ"]);
     assert.match(await b.run(`document.querySelector(".lemma-mark .tip").textContent`), /ends a sentence/);
+    // Explanations stay on the page, shown or not.
+    const fits = `document.documentElement.scrollWidth <= innerWidth`;
+    await b.type("ភាសាខ្មែរ។ ។ល។ ៙ ៚ ៕ ៏");
+    assert.ok(await b.run(fits));
+    for (let k = 0; k < 6; k++) assert.ok(await b.run(`(() => { document.querySelectorAll(".lemma-mark")[${k}].focus(); const r = document.activeElement.querySelector(".tip").getBoundingClientRect(); return r.width > 50 && r.left >= 0 && r.right <= innerWidth && ${fits}; })()`), "sign " + k);
     await b.type("កម្ពុជា");
 
     // The online look-up: off until asked for, then only for lemmas the copy lacks, and silent when it fails.

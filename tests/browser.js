@@ -24,6 +24,7 @@ async function open({ width = 1280, height = 900, dark = false, mobile = false }
     return r.result.value;
   };
   await send("Runtime.enable"); await send("Page.enable");
+  await send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] });
   await send("Page.navigate", { url: pathToFileURL(path.join(__dirname, "..", "index.html")).href });

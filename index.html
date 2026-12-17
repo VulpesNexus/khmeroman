@@ -45,7 +45,6 @@
   </div>
   <div class="header-controls">
     <span class="offline-pill" id="network"></span>
-    <span class="lang-badge" aria-hidden="true">KR</span>
     <button type="button" class="theme-toggle" id="themeToggle">
       <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
       <span id="themeLabel">Dark</span><span class="sr-only"> theme</span>
@@ -65,17 +64,16 @@
       <textarea id="khmerInput" rows="4" class="khmer-input" spellcheck="false" autocapitalize="off" autocomplete="off" lang="km" placeholder="បិទភ្ជាប់អត្ថបទខ្មែរនៅទីនេះ"></textarea>
     </div>
 
-    <div class="systems-bar" role="group" aria-label="Systems to show">
-      <button type="button" class="systems-label" id="systemsToggle" aria-expanded="true" aria-controls="systems">
-        Systems
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
-      <div id="systems" class="systems-list"></div>
-    </div>
-
     <div class="results-panel">
       <div class="card-header"><h2 class="card-label">Romanized text</h2></div>
       <div class="results-box" id="resultsBox"><div class="results-empty">Loading the dictionaries…</div></div>
+      <div class="systems-bar" role="group" aria-label="Systems to show">
+        <button type="button" class="systems-label" id="systemsToggle" aria-expanded="true" aria-controls="systems">
+          Systems
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div id="systems" class="systems-list"></div>
+      </div>
     </div>
     <p id="status" class="sr-only" role="status"></p>
   </section>
@@ -149,6 +147,7 @@
             <h3>Personal Names</h3>
             <p>People spell their own names as they like, and seldom by any of the five systems: <span lang="km">សុខ</span> is usually <i>Sok</i>. When the context shows a name, such as a title before it, or when you enter nothing but a name, the usual spelling is added in a row of its own.</p>
             <p>It is the most common spelling, not necessarily the one a given person uses. Selecting the lemma lists the others.</p>
+            <p>Ask a few people called <span lang="km">រតនៈ</span> to show you their papers, and you may well meet a <i>Rathanak</i>, a <i>Rotanak</i>, and a <i>Rattanak</i>!</p>
           </div>
           <div class="how-block">
             <h3>Why Google Translate Differs</h3>
@@ -164,6 +163,10 @@
     </details>
   </div>
 </main>
+
+<footer class="site-footer">
+  <p>Made by Pu Barang with love. <span class="solid">Phnom Penh, 2026.</span><br>MIT License, see the <a href="https://github.com/VulpesNexus/khmeroman" target="_blank" rel="noopener">repo</a>.</p>
+</footer>
 
 <template id="editorTemplate">
   <div class="lemma-editor is-open" id="lemmaEditor" role="group" aria-labelledby="editorKhmer">

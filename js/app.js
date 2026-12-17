@@ -104,10 +104,15 @@
     e.currentTarget.setAttribute("aria-expanded", open);
     $("systems").hidden = !open;
   });
-  for (const s of R.sources) $("sources").append(el("li", {}, el("a", { href: s.url, target: "_blank", rel: "noopener", textContent: s.name }), ` — ${s.what ? `${s.size.toLocaleString("en")} ${s.what}` : count(s.size, "entry", "entries")}. ${s.license}.${s.date ? ` Copied on ${new Date(s.date).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}.` : ""}`));
-  $("sources").append(
-    el("li", {}, el("a", { href: "https://en.wiktionary.org/wiki/Module:km-pron", target: "_blank", rel: "noopener", textContent: "Module:km-pron" }), " — Wiktionary’s sound rules, ported. CC BY-SA 4.0."),
-    el("li", {}, el("a", { href: "https://www.eki.ee/wgrs/rom1_km.pdf", target: "_blank", rel: "noopener", textContent: "UNGEGN report" }), " and ", el("a", { href: "https://www.loc.gov/catdir/cpso/romanization/khmer.pdf", target: "_blank", rel: "noopener", textContent: "ALA-LC table" }), " — the rules of the other three systems."));
+  const out = (href, textContent) => el("a", { href, target: "_blank", rel: "noopener", textContent });
+  const source = (links, note) => $("sources").append(el("li", {}, ...links, el("span", { className: "source-note", textContent: note })));
+  for (const s of R.sources) {
+    const size = s.what ? `${s.size.toLocaleString("en")} ${s.what}` : count(s.size, "entry", "entries");
+    const copied = s.date ? ` Last copied on ${new Date(s.date).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}.` : "";
+    source([out(s.url, s.name)], `${size}. ${s.license}.${copied}`);
+  }
+  source([out("https://en.wiktionary.org/wiki/Module:km-pron", "Module:km-pron")], "Wiktionary’s sound rules, ported. CC BY-SA 4.0.");
+  source([out("https://www.eki.ee/wgrs/rom1_km.pdf", "UNGEGN report"), " and ", out("https://www.loc.gov/catdir/cpso/romanization/khmer.pdf", "ALA-LC table")], "The rules of the other three systems.");
 
   // ---- Results ----
   function update() {
@@ -131,7 +136,7 @@
         b.addEventListener("click", () => { input.value = x; update(); input.focus(); });
         row.append(b);
       }
-      box.append(el("div", { className: "results-empty" }, el("p", { textContent: "Enter Khmer text above to romanize it, or try one of these." }), el("p"), row));
+      box.append(el("div", { className: "results-empty" }, el("p", { textContent: "Enter Khmer text above to romanize it, or try one of these:" }), el("p"), row));
     } else if (!sys.length && !people.length) box.append(el("div", { className: "results-empty", textContent: "Select at least one system above." }));
     else for (const s of sys) box.append(resultRow(s));
     if (people.length) box.append(namesRow(people));
@@ -231,9 +236,14 @@
   function markFor(t) {
     const n = el("span", { className: "lemma-mark", lang: "km", tabIndex: 0, role: "note" }, shown1(t.text), el("span", { className: "tip", lang: "en" }, ...signNote(G.describe(t.text))));
     if (!G.describe(t.text).name) n.dataset.plain = "1";
-    const side = () => n.classList.toggle("tip-left", n.getBoundingClientRect().left + 250 > document.documentElement.clientWidth);
-    n.addEventListener("pointerenter", side);
-    n.addEventListener("focus", side);
+    // Starts at the sign, or further left where it would run off the page.
+    const place = () => {
+      const tip = n.querySelector(".tip");
+      tip.style.left = "0";
+      tip.style.left = Math.min(0, document.documentElement.clientWidth - 8 - tip.getBoundingClientRect().right) + "px";
+    };
+    n.addEventListener("pointerenter", place);
+    n.addEventListener("focus", place);
     return n;
   }
   // A vowel sign by itself has readings, so it gets a card, but nothing to edit.
