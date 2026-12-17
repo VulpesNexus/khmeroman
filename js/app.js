@@ -1,0 +1,521 @@
+(function () {
+  "use strict";
+  const R = window.KhmerRomanizer, P = window.KhmerPhonetic, G = window.KhmerSigns;
+  const $ = id => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) k in n && k !== "list" ? n[k] = v : n.setAttribute(k, v);
+    n.append(...kids);
+    return n;
+  };
+  const icon = (size, width, shapes) => {
+    const t = document.createElement("template");
+    t.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg>`;
+    return t.content.firstChild;
+  };
+  const ICONS = {
+    done: () => icon(16, 2.25, '<polyline points="20 6 9 17 4 12"/>'),
+    link: () => icon(13, 1.75, '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'),
+    copy: () => icon(16, 1.75, '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+    cross: () => icon(16, 1.75, '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'),
+    check: () => icon(14, 2.5, '<polyline points="20 6 9 17 4 12"/>'),
+    cut: () => icon(16, 2, '<line x1="12" y1="3" x2="12" y2="21"/>'),
+    shield: () => icon(15, 1.75, '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>'),
+    globe: () => icon(15, 1.75, '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'),
+    sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+    moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+  };
+  const store = {
+    // The second key is the one used before the page was named.
+    get(k, d) { try { return JSON.parse(localStorage.getItem("khmeroman." + k) ?? localStorage.getItem("khmer-romanizer." + k)) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("khmeroman." + k, JSON.stringify(v)); return true; } catch { return false; } }
+  };
+  const SOURCE = { wiktionary: "From Wiktionary", google: "From Google’s lexicon", parts: "Put together from its parts", user: "Your correction", rules: "Guessed by rule" };
+  const NOTES = {
+    wiktionary: "The English Wiktionary’s own system. It writes the sound, with long vowels doubled.",
+    ipa: "The International Phonetic Alphabet, for Standard Khmer, between slashes.",
+    ungegn: "The United Nations system of 1972, used on international maps. It writes vowels by sound and keeps silent letters.",
+    geographic: "Cambodia’s own system for place names, from 1995. It is UNGEGN’s without accents, and closer to the sound.",
+    alalc: "The Library of Congress system, used in library catalogs. It follows the Indic spelling letter by letter."
+  };
+  const EXAMPLES = ["ភាសាខ្មែរ", "ព្រះរាជាណាចក្រកម្ពុជា", "ខ្ញុំចង់ទៅផ្សារ។"];
+  const input = $("khmerInput"), grid = $("lemmaGrid");
+  const count = (n, one, many) => n.toLocaleString("en") + " " + (n === 1 ? one : many);
+  const wrapped = (s, text, otherwise = "—") => text ? (s.wrap || "") + text + (s.wrap || "") : otherwise;
+
+  // ---- Theme ----
+  const root = document.documentElement;
+  function showTheme(t) {
+    root.setAttribute("data-theme", t);
+    $("themeLabel").textContent = t === "dark" ? "Light" : "Dark";
+    $("themeIcon").innerHTML = t === "dark" ? ICONS.sun : ICONS.moon;
+  }
+  showTheme(root.getAttribute("data-theme"));
+  $("themeToggle").addEventListener("click", () => {
+    const t = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    store.set("theme", t);
+    showTheme(t);
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => { if (!store.get("theme", null)) showTheme(e.matches ? "dark" : "light"); });
+
+  // ---- Corrections, as data ----
+  const goodReading = r => /^[\u1780-\u17D3\u17DD\s,-]+$/u.test(r) && !!R.readWord("", r).ipa;
+  // An empty reading marks lemmas joined by hand: the dictionaries or the rules then read the whole.
+  function cleanFixes(c) {
+    const out = { words: {}, splits: {} }, khmer = /^[\u1780-\u17B3][\u1780-\u17D3\u17DD]*$/u;
+    for (const [k, v] of Object.entries(c && c.words || {})) {
+      const w = R.normalize(k), r = typeof v === "string" ? R.normalize(v).trim() : null;
+      if (khmer.test(w) && r !== null && (r === "" || goodReading(r))) out.words[w] = r;
+    }
+    for (const [k, v] of Object.entries(c && c.splits || {})) {
+      const w = R.normalize(k), p = Array.isArray(v) && v.every(x => typeof x === "string") ? v.map(R.normalize) : [];
+      if (p.length > 1 && p.every(x => khmer.test(x)) && p.join("") === w) out.splits[w] = p;
+    }
+    return out;
+  }
+  const size = c => Object.keys(c && c.words || {}).length + Object.keys(c && c.splits || {}).length;
+
+  let tokens = [], selected = -1;
+  const online = $("online"), asked = new Set(), found = [];
+  let waiting;
+  let shown = new Set(store.get("shown", R.SYSTEMS.map(s => s.id)));
+  let fixes = cleanFixes(store.get("corrections", {}));
+  R.setCorrections(fixes);
+
+  // ---- Systems ----
+  for (const s of R.SYSTEMS) {
+    const box = el("input", { type: "checkbox", checked: shown.has(s.id) });
+    box.addEventListener("change", () => {
+      box.checked ? shown.add(s.id) : shown.delete(s.id);
+      store.set("shown", [...shown]);
+      render();
+    });
+    $("systems").append(el("label", { className: "sys-check" }, box, el("span", { className: "check-box", "aria-hidden": "true" }, ICONS.check()), s.name));
+    $("systemNotes").append(el("li", {}, el("a", { href: s.url, target: "_blank", rel: "noopener", textContent: s.name }), " — " + NOTES[s.id]));
+  }
+  let showNames = store.get("names", true) !== false, inNames = new Set();
+  {
+    const box = el("input", { type: "checkbox", id: "namesBox", checked: showNames });
+    box.addEventListener("change", () => { showNames = box.checked; store.set("names", showNames); render(); });
+    $("systems").append(el("label", { className: "sys-check" }, box, el("span", { className: "check-box", "aria-hidden": "true" }, ICONS.check()), "Names"));
+  }
+  $("systemsToggle").addEventListener("click", e => {
+    const open = e.currentTarget.getAttribute("aria-expanded") !== "true";
+    e.currentTarget.setAttribute("aria-expanded", open);
+    $("systems").hidden = !open;
+  });
+  for (const s of R.sources) $("sources").append(el("li", {}, el("a", { href: s.url, target: "_blank", rel: "noopener", textContent: s.name }), ` — ${s.what ? `${s.size.toLocaleString("en")} ${s.what}` : count(s.size, "entry", "entries")}. ${s.license}.${s.date ? ` Copied on ${new Date(s.date).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}.` : ""}`));
+  $("sources").append(
+    el("li", {}, el("a", { href: "https://en.wiktionary.org/wiki/Module:km-pron", target: "_blank", rel: "noopener", textContent: "Module:km-pron" }), " — Wiktionary’s sound rules, ported. CC BY-SA 4.0."),
+    el("li", {}, el("a", { href: "https://www.eki.ee/wgrs/rom1_km.pdf", target: "_blank", rel: "noopener", textContent: "UNGEGN report" }), " and ", el("a", { href: "https://www.loc.gov/catdir/cpso/romanization/khmer.pdf", target: "_blank", rel: "noopener", textContent: "ALA-LC table" }), " — the rules of the other three systems."));
+
+  // ---- Results ----
+  function update() {
+    closeEditor(false);
+    tokens = input.value.trim() ? R.romanize(input.value) : [];
+    $("clearBtn").hidden = !input.value;
+    render();
+  }
+
+  function render() {
+    const edited = $("editReading")?.value ?? null, splitOpen = !!$("splitPanel") && !$("splitPanel").hidden;
+    const sys = R.SYSTEMS.filter(s => shown.has(s.id)), box = $("resultsBox");
+    const people = showNames ? R.findNames(tokens) : [];
+    inNames = new Set(people.flat());
+    const lemmas = tokens.filter(t => t.type === "word"), guessed = lemmas.filter(t => t.source === "rules").length;
+    box.replaceChildren();
+    if (!tokens.length) {
+      const row = el("div", { className: "examples" });
+      for (const x of EXAMPLES) {
+        const b = el("button", { type: "button", className: "btn btn-sm btn-ghost", lang: "km", textContent: x });
+        b.addEventListener("click", () => { input.value = x; update(); input.focus(); });
+        row.append(b);
+      }
+      box.append(el("div", { className: "results-empty" }, el("p", { textContent: "Enter Khmer text above to romanize it, or try one of these." }), el("p"), row));
+    } else if (!sys.length && !people.length) box.append(el("div", { className: "results-empty", textContent: "Select at least one system above." }));
+    else for (const s of sys) box.append(resultRow(s));
+    if (people.length) box.append(namesRow(people));
+
+    grid.replaceChildren();
+    tokens.forEach((t, i) => {
+      if (t.type === "space") { if (t.text.includes("\n")) grid.append(el("span", { className: "break" })); return; }
+      if (t.type === "word") return grid.append(lemmaCard(t, i, sys));
+      if (t.type === "sign") return grid.append(signCard(t, i, sys));
+      const before = grid.lastElementChild, touches = tokens[i - 1] && tokens[i - 1].type !== "space";
+      const sign = touches && before && (before.matches(".lemma-mark") ? before : before.querySelector(".lemma-mark:last-child"));
+      // 3.12 and e-mail are one thing, while each Khmer sign has an explanation of its own.
+      if (sign && sign.dataset.plain && !G.describe(t.text).name) { sign.firstChild.data += t.text; return; }
+      const mark = markFor(t);
+      // A sign that follows a lemma stays on its row.
+      if (touches && before && !before.matches(".break")) {
+        const g = before.matches(".lemma-group") ? before : el("div", { className: "lemma-group" });
+        if (g !== before) { before.replaceWith(g); g.append(before); }
+        g.append(mark);
+      } else grid.append(mark);
+    });
+    $("lemmaSection").hidden = !grid.childElementCount;
+    $("legend").hidden = !guessed;
+    if (tokens.length) lookLater();
+    $("status").textContent = !tokens.length ? "" : !lemmas.length ? "No Khmer found in this text." : count(lemmas.length, "lemma", "lemmas") + (guessed ? `, ${guessed.toLocaleString("en")} guessed by rule` : "");
+    renderFixes();
+    if (selected >= 0) {
+      openEditor(selected, false);
+      if (edited !== null) { $("editReading").value = edited; preview(); }
+      if (splitOpen) { $("splitPanel").hidden = false; $("splitBtn").setAttribute("aria-expanded", "true"); }
+    }
+  }
+
+  // Each person once, in the order of the text.
+  function namesRow(people) {
+    const seen = new Set(), parts = [];
+    for (const p of people) {
+      const name = p.map(i => R.nameOf(tokens[i]).text).join(" ");
+      if (seen.has(name)) continue;
+      if (seen.size) parts.push({ s: ", " });
+      seen.add(name);
+      p.forEach((i, k) => { if (k) parts.push({ s: " " }); const n = R.nameOf(tokens[i]); parts.push({ s: n.text, i, guess: !n.sure }); });
+    }
+    return resultRow({ name: "Names, as usually spelled" }, parts);
+  }
+  function resultRow(s, parts = R.partsFor(tokens, s.id)) {
+    const text = el("div", { className: "result-text", lang: "km-Latn" });
+    for (const p of parts) {
+      if (p.i !== undefined) {
+        const n = el("span", { className: "res-lemma" + ((p.guess ?? tokens[p.i].source === "rules") ? " is-guessed" : ""), });
+        // Short words do not break at the dots and length marks of IPA.
+        p.s.split(/( )/).forEach(w => n.append(w.length > 1 && w.length < 24 ? el("span", { className: "solid", textContent: w }) : w));
+        n.dataset.i = p.i;
+        text.append(n);
+      } else text.append(p.gap ? el("span", { className: "lemma-gap", textContent: p.s }) : p.s);
+    }
+    const line = parts.map(p => p.s).join("");
+    const copy = el("button", { type: "button", className: "btn btn-sm btn-copy", title: "Copy", "aria-label": `Copy ${s.name}` }, ICONS.copy());
+    copy.addEventListener("click", () => copyText(copy, line, s.name));
+    return el("div", { className: "result-row" },
+      el("div", {}, el("div", { className: "result-meta" }, el("h3", { className: "sys-name", textContent: s.name })), text), copy);
+  }
+
+  function lemmaCard(t, i, sys) {
+    const guess = t.source === "rules";
+    // The button covers the card; the link to the article lies above it.
+    const card = el("div", { className: "lemma-card" + (guess ? " is-guessed" : "") });
+    const open = el("button", { type: "button", className: "lemma-open", "aria-expanded": "false" }, el("span", { className: "lemma-khmer", lang: "km", textContent: t.text }));
+    const rows = el("span", { className: "lemma-readings" });
+    for (const s of sys) rows.append(el("span", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: s.short }), el("span", { lang: "km-Latn", textContent: wrapped(s, t.out[s.id], t.text) })));
+    if (inNames.has(i)) rows.append(el("span", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: "Name" }), el("span", { lang: "km-Latn", textContent: R.nameOf(t).text })));
+    open.append(rows);
+    card.append(open);
+    const article = R.articleOf(t.text);
+    if (article) {
+      // One sense for each of the first two parts of speech: ខ្ញុំ is a servant, but mostly "I".
+      const brief = article.senses.slice(0, 2).map(x => x[1][0]).join("; ");
+      if (brief) open.append(el("span", { className: "lemma-meaning", textContent: brief }));
+      card.append(articleLink(article));
+    }
+    if (!article?.senses.length && G.LETTERS[t.text]) open.append(el("span", { className: "lemma-meaning", textContent: G.LETTERS[t.text] }));
+    if (guess) open.append(el("span", { className: "sr-only", textContent: "guessed by rule" }));
+    card.dataset.i = i;
+    open.addEventListener("click", () => selected === i ? closeEditor() : openEditor(i));
+    return card;
+  }
+
+  // A mark that sits on a consonant is shown on a dotted circle.
+  const shown1 = text => /^\p{M}/u.test(text) ? "◌" + text : text;
+  function signNote(d) {
+    const out = [];
+    if (d.name) out.push(el("b", {}, d.name, ...(d.khmer ? [" · ", el("span", { lang: "km", textContent: d.khmer })] : [])));
+    out.push(el("span", { textContent: d.note }));
+    return out;
+  }
+  // Signs are not lemmas: grayed out, without a frame, and explained when pointed at, focused, or tapped.
+  function markFor(t) {
+    const n = el("span", { className: "lemma-mark", lang: "km", tabIndex: 0, role: "note" }, shown1(t.text), el("span", { className: "tip", lang: "en" }, ...signNote(G.describe(t.text))));
+    if (!G.describe(t.text).name) n.dataset.plain = "1";
+    const side = () => n.classList.toggle("tip-left", n.getBoundingClientRect().left + 250 > document.documentElement.clientWidth);
+    n.addEventListener("pointerenter", side);
+    n.addEventListener("focus", side);
+    return n;
+  }
+  // A vowel sign by itself has readings, so it gets a card, but nothing to edit.
+  function signCard(t, i, sys) {
+    const rows = el("div", { className: "lemma-readings" });
+    for (const s of sys) rows.append(el("div", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: s.short }), el("span", { lang: "km-Latn", textContent: wrapped(s, t.out[s.id]) })));
+    const own = G.SIGNS[t.text], d = own ? G.describe(t.text)
+      : { name: "Srak " + t.out.geographic.split(" ~ ")[0], khmer: "ស្រៈអ" + t.text, note: t.out.wiktionary.includes("~") ? G.VOWEL : G.VOWEL_ONE };
+    const card = el("div", { className: "lemma-card sign-card" }, el("div", { className: "lemma-open" }, el("span", { className: "lemma-khmer", lang: "km", textContent: shown1(t.text) }), rows, el("div", { className: "sign-note" }, ...signNote(d))));
+    card.dataset.i = i;
+    return card;
+  }
+
+  function articleLink(a) {
+    return el("a", { className: "sys-link article-link", href: a.url, target: "_blank", rel: "noopener", "aria-label": `${a.title} in Wiktionary` }, "Wiktionary", ICONS.link());
+  }
+
+  async function copyText(button, text, name) {
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = el("textarea", { value: text });
+      document.body.append(t); t.select();
+      ok = document.execCommand("copy");
+      t.remove(); button.focus();
+    }
+    button.classList.toggle("copied", ok);
+    button.replaceChildren(ok ? ICONS.done() : ICONS.cross());
+    button.title = ok ? "Copied" : "The browser refused to copy";
+    $("status").textContent = ok ? `${name} copied.` : "The browser refused to copy. Select the text and copy it by hand.";
+    setTimeout(() => { button.classList.remove("copied"); button.replaceChildren(ICONS.copy()); button.title = "Copy"; }, 1400);
+  }
+
+  // Pointing at a lemma lights it up in every row.
+  for (const box of [$("resultsBox"), grid])
+    for (const [type, on] of [["pointerover", true], ["pointerout", false], ["focusin", true], ["focusout", false]])
+      box.addEventListener(type, e => { const i = e.target.closest("[data-i]")?.dataset.i; if (i) document.querySelectorAll(`[data-i="${i}"]`).forEach(n => n.classList.toggle("is-lit", on)); });
+
+  // ---- Editor: opens under the row of the selected lemma ----
+  const cardOf = i => grid.querySelector(`.lemma-card[data-i="${i}"]`);
+  const openerOf = i => cardOf(i)?.querySelector(".lemma-open");
+  function placeEditor() {
+    const ed = $("lemmaEditor"), card = cardOf(selected);
+    if (!ed || !card) return;
+    // Taken out of the flow to measure the row, and moved only if the row has changed.
+    ed.style.position = "absolute";
+    const item = c => c.parentElement === grid ? c : c.parentElement;
+    let last = item(card);
+    const top = last.offsetTop, next = n => n.nextElementSibling === ed ? ed.nextElementSibling : n.nextElementSibling;
+    while (next(last) && next(last).offsetTop === top && !next(last).matches(".break")) last = next(last);
+    ed.style.position = "";
+    if (last.nextElementSibling === ed) return;
+    const held = ed.contains(document.activeElement) && document.activeElement;
+    last.after(ed);
+    if (held) held.focus({ preventScroll: true });
+  }
+  function closeEditor(focus = true) {
+    const card = cardOf(selected);
+    $("lemmaEditor")?.remove();
+    selected = -1;
+    if (!card) return;
+    card.classList.remove("is-selected");
+    openerOf(+card.dataset.i).setAttribute("aria-expanded", "false");
+    if (focus) { openerOf(+card.dataset.i).focus({ preventScroll: true }); showFound(); }
+  }
+  function openEditor(i, focus = true) {
+    closeEditor(false);
+    const t = tokens[i], card = cardOf(i);
+    if (!card) return;
+    selected = i;
+    card.classList.add("is-selected");
+    openerOf(i).setAttribute("aria-expanded", "true");
+    grid.append($("editorTemplate").content.cloneNode(true));
+    $("editorKhmer").textContent = t.text;
+    $("editorStatus").textContent = SOURCE[t.source];
+    const reading = $("editReading");
+    reading.value = t.readings[0] || "";
+    $("alternatives").hidden = t.readings.length < 2;
+    for (const r of t.readings) {
+      const b = el("button", { type: "button", className: "btn btn-sm btn-ghost" }, el("span", { lang: "km", textContent: r }), el("span", { lang: "km-Latn", textContent: P.convert(r, "tc") || "" }));
+      b.dataset.r = r;
+      b.addEventListener("click", () => { reading.value = r; preview(); });
+      $("alternatives").append(b);
+    }
+    const spellings = R.namesOf(t.text);
+    if (spellings.length) {
+      $("nameSpellings").hidden = false;
+      $("nameSpellings").append(el("div", { className: "field-label", textContent: "As a personal name" }), el("p", { lang: "km-Latn", textContent: spellings.join(", ") }));
+    }
+    const article = R.articleOf(t.text);
+    if (article && article.senses.length) {
+      $("meanings").hidden = false;
+      $("meanings").append(el("div", { className: "field-label" }, "Meaning, from ", articleLink(article)));
+      for (const [p, list] of article.senses) $("meanings").append(el("p", {}, el("i", { textContent: p }), el("span", { textContent: list.join("; ") })));
+    }
+    $("resetBtn").hidden = !fixes.words[t.text];
+
+    const pieces = R.splitClusters(t.text), next = tokens[i + 1];
+    $("splitBtn").disabled = pieces.length < 2;
+    $("splitBtn").addEventListener("click", e => {
+      const open = $("splitPanel").hidden;
+      $("splitPanel").hidden = !open;
+      e.currentTarget.setAttribute("aria-expanded", open);
+      if (open) $("splitRow").querySelector("button").focus();
+    });
+    pieces.forEach((p, k) => {
+      if (k) {
+        const a = pieces.slice(0, k).join(""), b = pieces.slice(k).join("");
+        const cut = el("button", { type: "button", className: "btn btn-sm btn-ghost", "aria-label": `Split into ${a} and ${b}` }, ICONS.cut());
+        cut.addEventListener("click", () => change(f => split(f, t, a, b)));
+        $("splitRow").append(cut);
+      }
+      $("splitRow").append(el("span", { lang: "km", textContent: p }));
+    });
+    $("joinBtn").disabled = !(next && next.type === "word");
+    $("joinBtn").addEventListener("click", () => change(f => join(f, t, next)));
+    $("closeEditorBtn").addEventListener("click", () => closeEditor());
+    $("resetBtn").addEventListener("click", () => change(f => { delete f.words[t.text]; }));
+    reading.addEventListener("input", preview);
+    $("editorForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const r = R.normalize(reading.value.trim());
+      if (goodReading(r)) change(f => { f.words[t.text] = r; });
+    });
+    preview();
+    placeEditor();
+    if (focus) {
+      // A touch keyboard would cover the editor, so the field takes the focus only where there is a pointer.
+      (matchMedia("(hover: hover)").matches ? reading : $("closeEditorBtn")).focus({ preventScroll: true });
+      $("lemmaEditor").scrollIntoView({ block: "nearest" });
+    }
+  }
+  function preview() {
+    const r = R.normalize($("editReading").value.trim()), bad = !!r && !goodReading(r);
+    const out = r && !bad ? R.readWord(tokens[selected].text, r) : {};
+    $("editReading").setAttribute("aria-invalid", bad);
+    $("editError").hidden = !bad;
+    // Saving a guess confirms it; saving what a dictionary already gives would change nothing.
+    const t = tokens[selected];
+    $("saveBtn").disabled = !r || bad || (r === R.normalize(t.readings[0] || "") && t.source !== "rules");
+    for (const b of $("alternatives").children) b.setAttribute("aria-pressed", b.dataset.r === r);
+    $("editorFields").replaceChildren(...R.SYSTEMS.map(s => el("div", { className: "field-group" }, el("span", { className: "field-label", textContent: s.name }), el("span", { className: "field-value", lang: "km-Latn", textContent: wrapped(s, out[s.id]) }))));
+  }
+  grid.addEventListener("keydown", e => { if (e.key === "Escape" && selected >= 0) { e.preventDefault(); closeEditor(); } });
+  addEventListener("resize", placeEditor);
+
+  // ---- Changing corrections ----
+  function split(f, t, a, b) {
+    if (f.words[t.text] === "") delete f.words[t.text];
+    const p = t.cut && f.splits[t.cut.whole];
+    if (p) p.splice(t.cut.k, 1, a, b); else f.splits[t.text] = [a, b];
+  }
+  // The new join replaces the joins and splits it grew out of; a reading typed by hand for one of the parts is kept.
+  function join(f, a, b) {
+    const left = a.cut && f.splits[a.cut.whole], right = b.cut && f.splits[b.cut.whole], whole = a.text + b.text;
+    for (const x of [a, b]) if (f.words[x.text] === "") delete f.words[x.text];
+    if (left && left === right && b.cut.k === a.cut.k + 1) {
+      left.splice(a.cut.k, 2, whole);
+      if (left.length === 1) { delete f.splits[a.cut.whole]; f.words[a.cut.whole] ||= ""; }
+    } else if (left || right) {
+      const p = [...(left || [a.text]), ...(right || [b.text])];
+      p.splice(left ? left.length - 1 : 0, 2, whole);
+      if (left) delete f.splits[a.cut.whole];
+      if (right) delete f.splits[b.cut.whole];
+      if (p.length === 1) f.words[whole] ||= ""; else f.splits[p.join("")] = p;
+    } else { delete f.splits[whole]; f.words[whole] ||= ""; }
+  }
+  // A join, split, or reading that comes out the same without it is no correction.
+  function dropIdle(f, before) {
+    for (const w of Object.keys(f.words)) {
+      if (f.words[w] === before.words[w]) continue;
+      const { [w]: r, ...rest } = f.words;
+      R.setCorrections({ words: rest, splits: f.splits });
+      if (r === "" ? R.segment(w).length === 1 : r === R.readingsOf(w)?.[0] && R.segment(w).length === 1) f.words = rest;
+    }
+    for (const w of Object.keys(f.splits)) {
+      if (String(f.splits[w]) === String(before.splits[w])) continue;
+      const { [w]: p, ...rest } = f.splits;
+      R.setCorrections({ words: f.words, splits: rest });
+      if (String(R.segment(w).map(x => x.text)) === String(p)) f.splits = rest;
+    }
+  }
+  // Changes go onto a fresh copy, so that corrections made in another tab are not lost.
+  function change(edit, focus) {
+    const at = selected;
+    fixes = cleanFixes(store.get("corrections", fixes));
+    const before = structuredClone(fixes);
+    edit(fixes);
+    dropIdle(fixes, before);
+    const kept = store.set("corrections", fixes);
+    R.setCorrections(fixes);
+    update();
+    $("correctionsMessage").textContent = kept ? "" : "The correction applies now, but this browser refused to save it.";
+    if (!kept) $("correctionsDetails").open = true;
+    (focus ? focus() : openerOf(at) || grid.querySelector(".lemma-open"))?.focus({ preventScroll: !focus });
+  }
+  addEventListener("storage", e => {
+    if (e.key !== "khmeroman.corrections" || selected >= 0) return;
+    fixes = cleanFixes(store.get("corrections", {}));
+    R.setCorrections(fixes);
+    update();
+  });
+
+  function renderFixes() {
+    const all = [...Object.keys(fixes.words).map(w => ["words", w]), ...Object.keys(fixes.splits).map(w => ["splits", w])];
+    $("correctionsCount").textContent = `(${all.length.toLocaleString("en")})`;
+    $("exportBtn").disabled = !all.length;
+    if (!$("correctionsDetails").open) return;
+    // Lemmas are set apart here, since a join or a split changes nothing else.
+    const romanized = () => new Map(all.map(([, w]) => [w, R.partsFor(R.romanize(w), "wiktionary").map(p => p.gap ? " | " : p.s).join("")]));
+    const now = romanized();
+    R.setCorrections({});
+    const was = romanized();
+    R.setCorrections(fixes);
+    $("correctionsList").replaceChildren(...all.map(([kind, w], k) => {
+      const what = kind === "splits" ? fixes.splits[w].join(" | ") : w;
+      const remove = el("button", { type: "button", className: "corr-remove", title: "Remove", "aria-label": `Remove the correction for ${w}` }, ICONS.cross());
+      remove.addEventListener("click", () => change(f => { delete f[kind][w]; }, () => {
+        const left = $("correctionsList").querySelectorAll("button");
+        return left[Math.min(k, left.length - 1)] || $("correctionsDetails").querySelector("summary");
+      }));
+      return el("li", { className: "correction-row" }, el("span", { className: "corr-khmer", lang: "km", textContent: what }),
+        el("s", { className: "corr-from", lang: "km-Latn", textContent: was.get(w) }), el("span", { className: "corr-to", lang: "km-Latn", textContent: now.get(w) }), remove);
+    }));
+    if (!all.length) $("correctionsList").append(el("li", { className: "folded-note", textContent: "No corrections yet." }));
+  }
+  $("correctionsDetails").addEventListener("toggle", renderFixes);
+  $("exportBtn").addEventListener("click", () => {
+    const a = el("a", { download: "khmeroman-corrections.json", href: URL.createObjectURL(new Blob([JSON.stringify(fixes, null, 2)], { type: "application/json" })) });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $("importBtn").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    let message;
+    try {
+      const raw = JSON.parse(await f.text()), c = cleanFixes(raw), n = size(c), lost = size(raw) - n;
+      if (n) change(x => { Object.assign(x.words, c.words); Object.assign(x.splits, c.splits); }, () => $("importBtn"));
+      message = (n ? count(n, "correction", "corrections") + " imported." : "This file holds no usable corrections.")
+        + (n && lost > 0 ? ` ${count(lost, "entry was", "entries were")} not valid and left out.` : "");
+    } catch { message = "This file could not be read. Choose one exported from this page."; }
+    e.target.value = "";
+    $("correctionsMessage").textContent = message;
+  });
+
+  // ---- Newer entries, online and only when turned on ----
+  const toText = html => new DOMParser().parseFromString(html, "text/html").body.textContent;
+  online.checked = store.get("online", false) === true;
+  const since = R.sources.find(s => s.id === "wiktionary")?.date || "";
+  function showNetwork() {
+    $("network").replaceChildren(online.checked ? ICONS.globe() : ICONS.shield(), online.checked ? "Online look-up" : "Offline");
+    $("network").title = online.checked ? "The lemmas of your text are looked up on wiktionary.org" : "Nothing you type leaves this page";
+  }
+  showNetwork();
+  online.addEventListener("change", () => { store.set("online", online.checked); showNetwork(); lookLater(); });
+  // Waits for a pause in the typing. Any failure is silent: the page is then as it would be offline.
+  function lookLater() {
+    clearTimeout(waiting);
+    if (online.checked) waiting = setTimeout(look, 900);
+  }
+  async function look() {
+    const ask = [...new Set(tokens.filter(t => t.type === "word" && !asked.has(t.text)).map(t => t.text))].slice(0, 50);
+    if (!ask.length) return;
+    ask.forEach(w => asked.add(w));
+    try { found.push(...await window.KhmerOnline.lookup(ask, toText, w => !!R.articleOf(w), since)); } catch { ask.forEach(w => asked.delete(w)); return; }
+    showFound();
+    lookLater();
+  }
+  // New readings can change the text, so they wait until the editor is closed.
+  function showFound() {
+    if (!found.length || selected >= 0) return;
+    found.splice(0).forEach(R.learn);
+    const at = document.activeElement?.closest?.("[data-i]")?.dataset.i;
+    update();
+    if (at !== undefined) openerOf(at)?.focus({ preventScroll: true });
+  }
+
+  // ---- Start ----
+  let timer;
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 80); });
+  $("clearBtn").addEventListener("click", () => { input.value = ""; update(); input.focus(); });
+  update();
+})();

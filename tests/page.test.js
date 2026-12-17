@@ -1,0 +1,144 @@
+const { test } = require("node:test"), assert = require("node:assert/strict");
+const { open, available } = require("./browser.js");
+const L = `[...document.querySelectorAll("#lemmaGrid .lemma-khmer")].map(x => x.textContent)`;
+const text = id => `document.getElementById("${id}").textContent`;
+const pick = k => `document.querySelectorAll(".lemma-open")[${k}].click()`;
+const cut = k => `document.querySelectorAll("#splitRow button")[${k}].click()`;
+const join = `document.getElementById("joinBtn").click()`;
+const saved = `JSON.parse(localStorage.getItem("khmeroman.corrections"))`;
+const first = `document.querySelector(".result-text").textContent`;
+test("the page, opened from disk", { skip: !available && "no Edge or Chrome found", timeout: 120000 }, async () => {
+  const b = await open({ width: 390, height: 844, mobile: true });
+  try {
+    assert.equal(await b.run(`document.querySelectorAll("details[open]").length`), 0);
+    assert.equal(await b.run(`document.querySelectorAll(".examples button").length`), 3);
+    await b.type("ខ្ញុំ");
+    assert.equal(await b.run(text("status")), "1 lemma");
+    await b.type("កម្ពុជា");
+    assert.deepEqual(await b.run(L), ["កម្ពុជា"]);
+    assert.equal(await b.run(`document.querySelectorAll(".result-row").length`), 5);
+    assert.equal(await b.run(`document.querySelectorAll(".result-text")[1].textContent`), "/kam.pu.ciə/");
+
+    assert.equal(await b.run(`document.querySelectorAll(".result-row a").length`), 0);
+    assert.equal(await b.run(`document.querySelector(".lemma-card .article-link").href`), "https://en.wiktionary.org/wiki/" + encodeURIComponent("កម្ពុជា") + "#Khmer");
+    assert.match(await b.run(`document.querySelector(".lemma-meaning").textContent`), /^Cambodia/);
+    await b.type("រេមប៊ឺ");
+    assert.equal(await b.run(`document.querySelectorAll("#lemmaGrid .article-link, #lemmaGrid .lemma-meaning").length < document.querySelectorAll(".lemma-card").length * 2`), true);
+    await b.type("កម្ពុជា");
+
+    // Names get a row only when the context shows one.
+    await b.type("លោក សុខ វណ្ណឌី បានទៅ");
+    assert.equal(await b.run(`[...document.querySelectorAll(".result-row")].at(-1).querySelector(".sys-name").textContent`), "Names, as usually spelled");
+    assert.match(await b.run(`[...document.querySelectorAll(".result-text")].at(-1).textContent`), /^Sok Vann?d[iy]$/);
+    await b.run(`document.getElementById("namesBox").click()`);
+    assert.equal(await b.run(`document.querySelectorAll(".result-row").length`), 5);
+    await b.run(`document.getElementById("namesBox").click()`);
+
+    // Signs are explained, and text that is not Khmer stays in one piece.
+    await b.type("ខ្មែរ។ 3.12 ខ្មែរៗ");
+    assert.deepEqual(await b.run(`[...document.querySelectorAll(".lemma-mark")].map(n => n.firstChild.data)`), ["។", "3.12", "ៗ"]);
+    assert.match(await b.run(`document.querySelector(".lemma-mark .tip").textContent`), /ends a sentence/);
+    await b.type("កម្ពុជា");
+
+    // The online look-up: off until asked for, then only for lemmas the copy lacks, and silent when it fails.
+    await b.run(`window.sent = []; window.fetch = async u => { sent.push(decodeURIComponent(String(u)).replaceAll("+", " ")); if (window.down) throw new Error("offline");
+      const j = x => ({ ok: true, json: async () => x }), t = "ឆ្លុបឃ្លា";
+      return String(u).includes("api.php") ? j({ query: { pages: [{ title: t, revisions: [{ timestamp: "2099-01-01T00:00:00Z", slots: { main: { content: "==Khmer==\\n{{km-IPA|ឆ្លប-ឃ្លា}}\\n" } } }] },
+        { title: "កម្ពុជា", revisions: [{ timestamp: window.edited || "2020-01-01T00:00:00Z", slots: { main: { content: "==Khmer==\\n{{km-IPA|កា-ពុ-ជា}}\\n" } } }] }] } })
+        : j({ km: [{ partOfSpeech: "Noun", definitions: [{ definition: "<b>made-up</b> word" }] }] }); }`);
+    await b.run(`localStorage.setItem("khmeroman.corrections", '{"words":{"ឆ្លុបឃ្លា":""}}'); dispatchEvent(new StorageEvent("storage", { key: "khmeroman.corrections" }))`);
+    await b.type("កម្ពុជា ឆ្លុបឃ្លា"); await new Promise(r => setTimeout(r, 1200));
+    assert.equal(await b.run(`sent.length`), 0);
+    assert.equal(await b.run(text("network")), "Offline");
+    await b.run(`window.down = true; document.getElementById("online").click()`); await new Promise(r => setTimeout(r, 1200));
+    assert.equal(await b.run(`document.querySelectorAll(".article-link").length`), 1);
+    assert.equal(await b.run(text("network")), "Online look-up");
+    await b.run(`window.down = false; document.getElementById("khmerInput").dispatchEvent(new Event("input"))`); await new Promise(r => setTimeout(r, 1400));
+    assert.deepEqual(await b.run(`[...document.querySelectorAll(".lemma-meaning")].at(-1).textContent`), "made-up word");
+    assert.match(await b.run(first), /chlɑpkhliə/);
+    // An entry the copy has is taken anew only when it was edited since.
+    assert.match(await b.run(first), /^kampuciə/);
+    await b.run(`document.getElementById("online").click(); localStorage.removeItem("khmeroman.corrections"); dispatchEvent(new StorageEvent("storage", { key: "khmeroman.corrections" }))`);
+    await b.type("កម្ពុជា");
+
+    // Splitting, then joining back, leaves no correction behind.
+    await b.run(`${pick(0)}; ${cut(1)}`);
+    assert.deepEqual(await b.run(L), ["កម្ពុ", "ជា"]);
+    await b.run(`${pick(0)}; ${join}`);
+    assert.deepEqual(await b.run(L), ["កម្ពុជា"]);
+    assert.deepEqual(await b.run(saved), { words: {}, splits: {} });
+
+    // A join that grows out of another replaces it.
+    await b.type("នូរេមប៊ឺក");
+    for (let n = await b.run(`${L}.length`); n > 1; n--) await b.run(`${pick(0)}; ${join}`);
+    assert.deepEqual(await b.run(saved), { words: { "នូរេមប៊ឺក": "" }, splits: {} });
+    await b.run(`document.getElementById("correctionsDetails").open = true`); await new Promise(r => setTimeout(r, 100));
+    await b.run(`document.querySelector(".corr-remove").click()`);
+    assert.equal(await b.run(`document.activeElement.tagName`), "SUMMARY");
+
+    // Joining, then splitting at the same place, leaves nothing; the list shows where the lemmas divide.
+    await b.type("កម្ពុជាជា");
+    await b.run(`${pick(0)}; ${join}`);
+    assert.deepEqual(await b.run(`[".corr-from", ".corr-to"].map(c => document.querySelector(c).textContent)`), ["kampuciə | ciə", "kampuciə ciə"]);
+    await b.run(`${pick(0)}; ${cut(2)}`);
+    assert.deepEqual(await b.run(saved), { words: {}, splits: {} });
+
+    // A split part joined with the lemma after it
+    await b.type("កម្ពុជាជា");
+    await b.run(`${pick(0)}; ${cut(1)}`);
+    assert.deepEqual(await b.run(L), ["កម្ពុ", "ជា", "ជា"]);
+    await b.run(`${pick(1)}; ${join}`);
+    assert.deepEqual(await b.run(L), ["កម្ពុ", "ជាជា"]);
+    assert.deepEqual(await b.run(saved), { words: {}, splits: { "កម្ពុជាជា": ["កម្ពុ", "ជាជា"] } });
+    await b.run(`document.querySelector(".corr-remove").click()`);
+
+    // A dictionary's own reading cannot be saved again. A typed one survives a split and a join, a redraw, and a resize.
+    await b.type("សមុទ្រ");
+    await b.run(pick(0));
+    assert.equal(await b.run(`document.getElementById("saveBtn").disabled`), true);
+    const type = r => `(() => { const r = document.getElementById("editReading"); r.value = ${JSON.stringify(r)}; r.dispatchEvent(new Event("input")); })()`;
+    await b.run(`${type("សៈ-មុទ")}; document.getElementById("editReading").focus(); dispatchEvent(new Event("resize")); document.querySelectorAll("#systems input")[4].click(); document.querySelectorAll("#systems input")[4].click()`);
+    assert.equal(await b.run(`document.getElementById("editReading").value`), "សៈ-មុទ");
+    await b.run(`document.getElementById("editReading").focus(); dispatchEvent(new Event("resize"))`);
+    assert.equal(await b.run(`document.activeElement.id`), "editReading");
+    await b.run(`document.getElementById("editorForm").requestSubmit(); ${pick(0)}; ${cut(0)}; ${pick(0)}; ${join}`);
+    assert.deepEqual(await b.run(saved), { words: { "សមុទ្រ": "សៈ-មុទ" }, splits: {} });
+    await b.run(`document.querySelector(".corr-remove").click()`);
+
+    // Readings: a bad one is refused, a good one survives a reload and another tab's change.
+    await b.type("កម្ពុជា");
+    const read = r => `(() => { const r = document.getElementById("editReading"); r.value = ${JSON.stringify(r)}; r.dispatchEvent(new Event("input")); })()`;
+    for (const r of ["khmer", "ាក"]) { await b.run(`document.getElementById("lemmaEditor") || ${pick(0)}; ${read(r)}`); assert.equal(await b.run(`document.getElementById("saveBtn").disabled && !document.getElementById("editError").hidden`), true); }
+    await b.run(`localStorage.setItem("khmeroman.corrections", '{"words":{"ភាសា":"ភា-សា"}}'); ${read("កា-ពុ-ជា")}; document.getElementById("editorForm").requestSubmit()`);
+    assert.equal(await b.run(first), "kaapuciə");
+    assert.deepEqual(Object.keys((await b.run(saved)).words).sort(), ["កម្ពុជា", "ភាសា"].sort());
+    await b.run(`location.reload()`).catch(() => {});
+    await new Promise(r => setTimeout(r, 2500));
+    await b.type("កម្ពុជា");
+    assert.equal(await b.run(first), "kaapuciə");
+
+    // Focus and state of the editor
+    await b.type("កម្ពុជា ភាសា");
+    await b.run(`${pick(0)}; ${pick(1)}`);
+    assert.equal(await b.run(`document.querySelectorAll('.lemma-open[aria-expanded="true"]').length + document.querySelectorAll("#lemmaEditor").length`), 2);
+    await b.run(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
+    assert.equal(await b.run(`document.activeElement.className.includes("lemma-open") && !document.getElementById("lemmaEditor")`), true);
+
+    // The marks between lemmas are not text: selecting a row and copying it give the same line.
+    assert.equal(await b.run(first), "kaapuciə phiəsaa");
+    assert.equal(await b.run(`(() => { const s = getSelection(); s.selectAllChildren(document.querySelector(".result-text")); return s.toString(); })()`), "kaapuciə phiəsaa");
+
+    await b.run(`(async () => { const d = new DataTransfer(); d.items.add(new File([JSON.stringify({ words: { "ទំាង": "ទាំង", "ខ្មែរ": "hello", x: "ក" } })], "c.json")); const i = document.getElementById("importFile"); i.files = d.files; i.dispatchEvent(new Event("change")); await new Promise(r => setTimeout(r, 300)); })()`);
+    assert.equal(await b.run(text("correctionsMessage")), "1 correction imported. 2 entries were not valid and left out.");
+
+    await b.run(`document.querySelector("#systems input").click()`);
+    assert.equal(await b.run(`document.querySelectorAll(".result-row").length`), 4);
+    const theme = await b.run(`document.documentElement.dataset.theme`);
+    await b.run(`document.getElementById("themeToggle").click()`);
+    assert.notEqual(await b.run(`document.documentElement.dataset.theme`), theme);
+    assert.ok(await b.run(`document.documentElement.scrollWidth <= innerWidth`), "no sideways scrolling");
+    await b.type("<img src=x onerror=alert(1)>ខ្មែរ");
+    assert.equal(await b.run(`document.querySelectorAll("#resultsBox img, #lemmaGrid img").length`), 0);
+    assert.deepEqual(b.errors, []);
+  } finally { await b.close(); }
+});

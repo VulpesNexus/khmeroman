@@ -1,0 +1,28 @@
+# Once a month: new and changed Wiktionary entries go into the built-in copy. Nothing is committed unless the tests pass.
+name: Refresh the Wiktionary data
+on:
+  schedule:
+    - cron: "17 3 4 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: mkdir -p "$RUNNER_TEMP/sources"
+      - run: python3 -I tools/fetch-wiktionary.py "$RUNNER_TEMP/sources/wikt.json"
+      - run: node tools/fetch-meanings.js "$RUNNER_TEMP/sources"
+      - run: node tools/build-data.js "$RUNNER_TEMP/sources"
+      - run: node --test "tests/*.test.js"
+      - name: Commit
+        run: |
+          git add data
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh the Wiktionary data"
+          git push

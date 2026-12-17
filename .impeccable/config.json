@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-17T20:51:20.589Z",
+        "reason": "Agent triage: .folded-stack has only a top rule, and each summary inside it has 18px vertical padding, so no text touches the border; spacing is from the approved Juice direction"
+      }
+    ]
+  }
+}

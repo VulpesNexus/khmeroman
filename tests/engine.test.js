@@ -1,0 +1,137 @@
+const { test } = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
+for (const f of ["phonetic", "spelling", "signs", "engine"]) require(`../js/${f}.js`);
+const D = path.join(__dirname, "..", "data");
+for (const f of fs.readdirSync(D)) (0, eval)(fs.readFileSync(path.join(D, f), "utf8"));
+const R = globalThis.KhmerRomanizer, P = globalThis.KhmerPhonetic;
+const line = (t, s) => R.lineFor(R.romanize(t), s);
+
+test("every stored reading can be converted", () => {
+  const bad = [];
+  for (const [w, e] of R.words) if (e.r) for (const r of R.readingsOf(w)) if (P.convert(r, "ipa") === null) bad.push(w + " " + r);
+  assert.deepEqual(bad, []);
+});
+test("words are separated and punctuation is attached", () => {
+  assert.equal(line("ភាសាខ្មែរ។", "alalc"), "bhāsā khmaer.");
+  assert.equal(line("ខ្ញុំ (ខ្មែរ)", "alalc"), "khñuṃ (khmaer)");
+});
+test("the repeat sign repeats the word", () => assert.equal(line("ស្អាតៗ", "alalc"), "sʻāt sʻāt"));
+test("digits, Latin text, and line breaks survive", () => {
+  assert.equal(line("ឆ្នាំ២០២៦", "alalc"), "chnāṃ 2026");
+  assert.equal(line("Hello world\nខ្មែរ", "alalc"), "Hello world\nkhmaer");
+});
+test("typing order does not matter", () => {
+  assert.equal(R.normalize("ម៉្យាង"), R.normalize("ម្យ៉ាង"));
+  assert.equal(R.normalize("ទំាង"), R.normalize("ទាំង"));
+  assert.equal(R.normalize("សេ\u17D2រង"), R.normalize("ស\u17D2រេង"));
+});
+test("the spacing of non-Khmer text is kept", () => {
+  for (const t of ["3.5", "10:30", "it's", "e-mail", "km/h", "C++", "a@b", "a - ok", '"hi"', "(a) b"]) assert.equal(line(t, "alalc"), t);
+  assert.equal(line("១២.៥", "alalc"), "12.5");
+  assert.equal(line("ខ្មែរ-ខ្មែរ/ខ្មែរ", "alalc"), "khmaer-khmaer/khmaer");
+  assert.equal(line("ខ្មែរ។ខ្មែរ 5%", "alalc"), "khmaer. khmaer 5%");
+  assert.equal(line("ខ្មែរ ។ ១២", "alalc"), "khmaer. 12");
+  assert.equal(line("ថ្ងៃទី១៨ខែ", "alalc"), "thngai dī 18 khae");
+});
+test("a split touches only its own word and gives exactly its parts", () => {
+  try {
+    const before = R.romanize("កម្មករ").map(t => t.text);
+    R.setCorrections({ splits: { "មក": ["ម", "ក"], "ព្រះរាជាណាចក្រកម្ពុជា": ["ព្រះរាជា", "ណាចក្រកម្ពុជា"] } });
+    assert.deepEqual(R.romanize("កម្មករ").map(t => t.text), before);
+    assert.deepEqual(R.romanize("ព្រះរាជាណាចក្រកម្ពុជា").map(t => t.text), ["ព្រះរាជា", "ណាចក្រកម្ពុជា"]);
+  } finally { R.setCorrections({}); }
+});
+test("compounds are written apart where their reading is", () => {
+  assert.equal(line("ព្រះរាជាណាចក្រកម្ពុជា", "alalc"), "braḥ rājāṇācakr kambujā");
+  assert.equal(line("ភ្នំពេញ", "ungegn"), "phnum pénh");
+});
+test("IPA goes between slashes, with digits and punctuation outside", () => {
+  assert.equal(line("ភាសាខ្មែរ។", "ipa"), "/" + line("ភាសាខ្មែរ", "ipa").slice(1, -1) + "/.");
+  assert.match(line("ឆ្នាំ២០២៦ ខ្មែរ\nខ្មែរ", "ipa"), /^\/[^/]+\/ 2026 \/[^/]+\/\n\/[^/]+\/$/u);
+  assert.equal(line("3.5", "ipa"), "3.5");
+  const k = line("ខ្មែរ", "ipa");
+  assert.equal(line("ខ្មែរ/ខ្មែរ km/h", "ipa"), `${k} / ${k} km/h`);
+  assert.equal(line("¿ខ្មែរ?", "ipa"), `¿${k}?`);
+});
+test("articles and meanings", () => {
+  const a = R.articleOf("ខ្ញុំ");
+  assert.deepEqual(a.senses.map(x => x[0]), ["noun", "pronoun"]);
+  assert.match(a.senses[1][1][0], /^I, me/);
+  assert.equal(R.articleOf("ឆ្លុបឃ្លាត្រ"), null);
+  for (const w of ["ក", "មួយ"]) assert.ok(!["name", "letter"].includes(R.articleOf(w).senses[0][0]));
+});
+test("names are found by their context", () => {
+  const found = t => { const k = R.romanize(t); return R.findNames(k).map(p => p.map(i => R.nameOf(k[i]).text).join(" ")); };
+  assert.deepEqual(found("លោក ជា ស៊ីម ជាប្រធាន"), ["Chea Sim"]);
+  assert.deepEqual(found("នរោត្តម សីហនុ"), ["Norodom Sihanouk"]);
+  assert.deepEqual(found("លោកស្រី យុន សុភក្ត្រា"), ["Yun Sopheaktra"]);
+  assert.deepEqual(found("ក្នុង ខែ មិនា"), []);
+  // Nothing but a name on the line, even of ordinary words
+  assert.deepEqual(found("ស្រី សុខ"), ["Srey Sok"]);
+  assert.deepEqual(found("សុខ"), ["Sok"]);
+  assert.deepEqual(found("ខ្ញុំទៅ\nសុខ"), ["Sok"]);
+  assert.deepEqual(found("សុខ។"), []);
+  assert.deepEqual(found("កញ្ញា ជន ហ៊ុយ ម៉េង"), ["Chon Huy Meng"]);
+  for (const t of ["ខ្ញុំចង់ទៅផ្សារ។", "កម្ពុជាជាប្រទេសមួយ", "ទឹកថ្លា", "ខ្ញុំមានសេចក្ដីសុខ", "លោកបានទៅ"]) assert.deepEqual(found(t), [], t);
+});
+test("every character of the Khmer blocks is read or explained", () => {
+  const G = globalThis.KhmerSigns, bad = [];
+  for (const [a, b] of [[0x1780, 0x17DD], [0x17E0, 0x17E9], [0x17F0, 0x17F9], [0x19E0, 0x19FF]]) for (let c = a; c <= b; c++) {
+    if (c === 0x17B4 || c === 0x17B5) continue; // invisible, and dropped
+    const t = R.romanize(String.fromCodePoint(c));
+    if (t.length !== 1) bad.push(c.toString(16) + " " + t.length);
+    else if (t[0].out ? R.SYSTEMS.some(s => !t[0].out[s.id]) : !G.describe(t[0].text).name) bad.push(c.toString(16));
+  }
+  assert.deepEqual(bad, []);
+});
+test("vowel signs by themselves have both readings", () => {
+  assert.equal(line("ិ", "ungegn"), "ĕ ~ ĭ");
+  assert.equal(line("ា", "ipa"), "/aː/ ~ /iə/");
+  assert.equal(line("ៀ", "wiktionary"), "iə");
+  assert.equal(line("ា ិ", "ipa"), "/aː/ ~ /iə/ /eʔ/ ~ /iʔ/");
+  assert.equal(line("ា", "alalc"), "ā");
+  assert.equal(line("ាំ", "geographic"), "am ~ oam");
+});
+test("a subscript sign without its letter does not spoil the word", () => {
+  assert.equal(line("ឝ្", "alalc"), "śa");
+  assert.equal(line("១០០៛", "alalc"), "100 riel");
+  assert.equal(line("៱៲", "alalc"), "12");
+});
+test("zero-width spaces split words", () => assert.equal(R.romanize("ភាសា\u200Bខ្មែរ").length, 2));
+test("compound-only notes do not override the plain reading", () => assert.equal(line("លោក", "wiktionary"), "look"));
+test("an unknown word is guessed and says so", () => {
+  const t = R.romanize("ឆ្លុបឃ្លាត្រ");
+  assert.ok(t.some(x => x.source === "rules"));
+});
+test("odd input never throws", () => {
+  for (const t of ["", " ", "្", "ា", "់់", "ក្", "ៗ", "\u17D2\u17D2ក", "ឲ្យ", "ឱ្យ", "😀ក", "កាាាា", "ក៍៍"]) for (const s of R.SYSTEMS) assert.equal(typeof line(t, s.id), "string");
+});
+test("every listed word gives Latin text in all systems", () => {
+  const bad = [];
+  for (const w of R.words.keys()) for (const t of R.romanize(w)) for (const s of R.SYSTEMS) {
+    const x = t.out ? t.out[s.id] : t.same;
+    if (typeof x !== "string" || !x || /[\u1780-\u17FF]|undefined|null/u.test(x)) bad.push(`${w} ${s.id} ${x}`);
+  }
+  assert.deepEqual(bad, []);
+});
+test("random Khmer letters and signs never throw", () => {
+  let seed = 7; const rnd = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+  for (let i = 0; i < 20000; i++) {
+    const t = Array.from({ length: 1 + rnd(9) }, () => String.fromCodePoint(0x1780 + rnd(0x5E))).join("");
+    const k = R.romanize(t);
+    for (const s of R.SYSTEMS) R.lineFor(k, s.id);
+  }
+});
+test("corrections: reading, split, and join", () => {
+  try {
+    R.setCorrections({ words: { "សមុទ្រ": "សៈ-មុទ" } });
+    assert.equal(line("សមុទ្រ", "wiktionary"), "saʼmut");
+    R.setCorrections({ splits: { "កម្ពុជា": ["កម្ពុ", "ជា"] } });
+    assert.deepEqual(R.romanize("កម្ពុជា").map(t => t.text), ["កម្ពុ", "ជា"]);
+    R.setCorrections({ words: { "ខ្ញុំទៅ": "" } });
+    assert.deepEqual(R.romanize("ខ្ញុំទៅ").map(t => t.text), ["ខ្ញុំទៅ"]);
+  } finally { R.setCorrections({}); }
+});
+test("a long text stays fast", () => {
+  const t = Date.now(); R.romanize("ព្រះរាជាណាចក្រកម្ពុជាជាប្រទេសមួយនៅអាស៊ីអាគ្នេយ៍ ".repeat(400));
+  assert.ok(Date.now() - t < 3000, `${Date.now() - t} ms`);
+});
