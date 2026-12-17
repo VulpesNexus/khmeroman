@@ -25,4 +25,6 @@ jobs:
           git add data
           if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Refresh the Wiktionary data"
+          # The run takes a while: take in what was pushed meanwhile.
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" pull --rebase
           git push

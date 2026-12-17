@@ -487,7 +487,7 @@
   const since = R.sources.find(s => s.id === "wiktionary")?.date || "";
   function showNetwork() {
     $("network").replaceChildren(online.checked ? ICONS.globe() : ICONS.shield(), online.checked ? "Online look-up" : "Offline");
-    $("network").title = online.checked ? "The lemmas of your text are looked up on wiktionary.org" : "Nothing you type leaves this page";
+    $("network").title = online.checked ? "Components of your text are looked up on wiktionary.org" : "Nothing you type leaves this page";
   }
   showNetwork();
   online.addEventListener("change", () => { store.set("online", online.checked); showNetwork(); lookLater(); });

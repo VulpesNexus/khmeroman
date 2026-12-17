@@ -9,6 +9,7 @@ A working tool: paste Khmer, compare the systems, copy one. The layout, type, co
 - **Color:** near-black on warm white, or the reverse. Red is kept for the badge, focus, and hovered links. The theme follows the system until the button is used.
 - **Lemmas and words:** a wide gap with a thin line separates lemmas; a compound's inner words get a plain gap. Both are drawn by CSS on ordinary spaces, so selecting or copying gives clean text.
 - **Meanings:** a card ends with the first sense of up to two parts of speech, in Cambo, and a small link to the article. The editor gives them all. A lemma without an article shows neither. The results carry no links: beside a romanization, a link named Wiktionary reads as the article of the text.
+- **Words used:** *Breakdown* is the section of cards. A *lemma* is what a dictionary lists, and can be edited. A *sign* is punctuation, a digit, or a mark, and can only be explained. *Component* covers both.
 - **Signs:** punctuation, digits, and marks stand among the lemmas grayed out and frameless. Pointed at, focused, or tapped, they give their name in bold, in Latin and in Khmer, and then their use. A vowel sign by itself has readings, so it gets a card, with nothing to edit. Marks that sit on a consonant are shown on a dotted circle.
 - **Pointing at a lemma** tints it red in every row, without a spread that would cover the slashes of IPA.
 - **Buttons:** *Copy* and *Clear* are icons that blend in until pointed at, with names for screen readers and tooltips.
