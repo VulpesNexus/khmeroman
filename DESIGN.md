@@ -14,6 +14,8 @@ A working tool: paste Khmer, compare the systems, copy one. The layout, type, co
 - **Words used:** *Breakdown* is the section of cards. A *lemma* is what a dictionary lists, and can be edited. A *sign* is punctuation, a digit, or a mark, and can only be explained. *Component* covers both.
 - **Signs:** punctuation, digits, and marks stand among the lemmas grayed out and frameless. Pointed at, focused, or tapped, they give their name in bold, in Latin and in Khmer, and then their use. A vowel sign by itself has readings, so it gets a card, with nothing to edit. Marks that sit on a consonant are shown on a dotted circle.
 - **Pointing at a lemma** tints it red in every row, without a spread that would cover the slashes of IPA.
+- **Ticks:** the size of the text beside them on a desktop, larger for fingers on a phone.
+- **Paragraphs:** the prose of *About* is worded so that, at the full width of the page, no paragraph ends on a word by itself; `text-wrap: pretty` guards other widths where the browser has it. Measure again after changing that prose.
 - **Buttons:** *Copy* and *Clear* are icons that blend in until pointed at, with names for screen readers and tooltips.
 - **Network:** the label at the top says *Offline*, or *Online look-up* once that is on. Nothing is sent unless the visitor turns the online look-up on, and the text under it says what is sent.
 - **Notation:** IPA stands between slashes, one pair for each run of lemmas, in the copied text too. Digits and punctuation stay outside.

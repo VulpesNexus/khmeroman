@@ -949,6 +949,13 @@ details.folded-section summary, .folded-body { padding-inline: var(--inset); }
 .sign-note b { display: block; margin-bottom: 4px; }
 .result-text:empty::before { content: "—"; color: var(--ink-muted); }
 .source-note { display: block; font-size: 14px; line-height: 1.45; color: var(--ink-muted); }
+/* Where the browser can, no paragraph ends on a word by itself. */
+p, li, .legend-note span { text-wrap: pretty; }
+/* Ticks the size of the text; the large ones are kept for fingers. */
+.sys-check { font-size: 15px; gap: 8px; }
+.check-box { width: 16px; height: 16px; border-radius: 3px; }
+.check-box svg { width: 11px; height: 11px; }
+.online .field-help { margin-left: 24px; }
 .how-lead { grid-column: 1 / -1; }
 .online { margin-top: 16px; }
 .online .field-help { margin-left: 31px; }
@@ -1035,4 +1042,8 @@ details.folded-section summary, .folded-body { padding-inline: var(--inset); }
   :root { --inset: 16px; }
   .app-shell { padding-bottom: 24px; }
   .site-footer { padding: 0 16px 32px; }
+  .sys-check { font-size: 16px; gap: 9px; }
+  .check-box { width: 22px; height: 22px; border-radius: var(--radius-check); }
+  .check-box svg { width: 14px; height: 14px; }
+  .online .field-help { margin-left: 31px; }
 }

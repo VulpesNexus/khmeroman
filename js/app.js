@@ -36,7 +36,7 @@
     ipa: "The International Phonetic Alphabet, for Standard Khmer, between slashes.",
     ungegn: "The United Nations system of 1972, used on international maps. It writes vowels by sound and keeps silent letters.",
     geographic: "Cambodia’s own system for place names, from 1995. It is UNGEGN’s without accents, and closer to the sound.",
-    alalc: "The Library of Congress system, used in library catalogs. It follows the Indic spelling letter by letter."
+    alalc: "The Library of Congress system, for library catalogs. It follows the Indic spelling letter by letter."
   };
   const EXAMPLES = ["ភាសាខ្មែរ", "ព្រះរាជាណាចក្រកម្ពុជា", "ខ្ញុំចង់ទៅផ្សារ។"];
   const input = $("khmerInput"), grid = $("lemmaGrid");
