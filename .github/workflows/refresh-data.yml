@@ -6,13 +6,14 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: mkdir -p "$RUNNER_TEMP/sources"
@@ -20,7 +21,9 @@ jobs:
       - run: node tools/fetch-meanings.js "$RUNNER_TEMP/sources"
       - run: node tools/build-data.js "$RUNNER_TEMP/sources"
       - run: node --test "tests/*.test.js"
-      - name: Commit
+      - name: Commit and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add data
           if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
@@ -28,3 +31,5 @@ jobs:
           # The run takes a while: take in what was pushed meanwhile.
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" pull --rebase
           git push
+          # GitHub does not rebuild the site by itself for what a workflow pushes.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
