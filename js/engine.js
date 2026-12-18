@@ -168,24 +168,69 @@
     }
     const out = [];
     for (let j = n; j > 0; j = from[j]) out.unshift({ text: run.slice(pos[from[j]], pos[j]), known: !!known[j] });
-    // Neighboring unknown clusters form one word.
-    return out.reduce((a, t) => {
-      const p = a.at(-1);
-      const cut = fixes.splits.get(t.text);
-      // A split wins over a reading typed for the whole, which is kept in case the parts are joined again.
-      if (cut && fixes.words.get(t.text) !== "") cut.forEach((x, k) => a.push({ text: x, known: true, cut: { whole: t.text, k } }));
-      else if (p && !p.cut && !t.known && (!p.known || /^[\u1780-\u17A2](?:\u17D2[\u1780-\u17A2])*់?$/u.test(t.text))) {
-        // A consonant left over without a vowel closes the word before it: សុក្រ + ម is one unknown word.
-        p.text += t.text;
-        p.known = false;
+    // A split wins over a reading typed for the whole, which is kept in case the parts are joined again.
+    const cutOf = t => fixes.words.get(t.text) !== "" && fixes.splits.get(t.text);
+    const a = [];
+    for (let i = 0; i < out.length;) {
+      const t = out[i], cut = cutOf(t);
+      if (cut) { cut.forEach((x, k) => a.push({ text: x, known: true, cut: { whole: t.text, k } })); i++; continue; }
+      if (t.known) { a.push(t); i++; continue; }
+      let e = i;
+      while (e < out.length && !out[e].known && !cutOf(out[e])) e++;
+      gather(out.slice(i, e).map(x => x.text), a);
+      i = e;
+    }
+    return a;
+  }
+  // What no dictionary knows, between two words that one does: clusters -> lemmas, added to "a".
+  // Clusters written with a vowel sign or a stack form one unknown word, with the one or two bare consonants that open,
+  // link, or close it: អា + ដ + ម is one word. Letters with nothing of the kind to belong to are letters being listed,
+  // as in an alphabet or an acronym read out, and each stays by itself.
+  const BARE = /^[\u1780-\u17B3]$/u, CLOSING = /^[\u1780-\u17A2](?:\u17D2[\u1780-\u17A2])*់?$/u;
+  function gather(cl, a) {
+    // A lemma the corrections name is taken as typed, and nothing is added to it.
+    const last = a.at(-1), before = last && !last.cut && !fixes.words.has(last.text) ? last : null;
+    let word = null;   // the unknown word being built
+    // A cluster without a vowel closes the word before it: សុក្រ + ម, and so do two bare consonants after a word that is not bare itself.
+    const adopt = () => { before.known = false; word = before; };
+    for (let k = 0; k < cl.length;) {
+      if (!BARE.test(cl[k])) {
+        if (!word && !k && before && !before.cut && CLOSING.test(cl[k])) adopt();
+        if (word) word.text += cl[k]; else a.push(word = { text: cl[k], known: false });
+        k++;
+        continue;
       }
-      else a.push(t);
-      return a;
-    }, []);
+      let m = k;
+      while (m < cl.length && BARE.test(cl[m])) m++;
+      const letters = cl.slice(k, m), few = letters.length <= 2, consonants = letters.every(x => x < "\u17A3");
+      if (!word && !k && few && consonants && before && !before.cut && !BARE.test(before.text) && /[^\u1780-\u17B3]/u.test(before.text)) adopt();
+      if (word && few && consonants) word.text += letters.join("");
+      else if (m < cl.length && (few && consonants || letters.length === 1)) a.push(word = { text: letters.join(""), known: false });
+      else { for (const x of letters) a.push({ text: x, known: false }); word = null; }
+      k = m;
+    }
+  }
+  const VOWELS = "ាិីឹឺុូួើឿៀេែៃោៅ", TAIL = "ំះៈ់៌៍៎៏័៑៝";
+  // Where the written cluster that starts at i ends: a letter, at most two subscripts, a shifter, one vowel sign (two with ុ), and at
+  // most two other signs, none of them twice. Normalized text has them in this order. Whatever is piled on beyond that
+  // belongs to no cluster of Khmer, and is left for the caller to show as signs standing alone.
+  function clusterEnd(s, i) {
+    const letter = k => s.charCodeAt(k) >= 0x1780 && s.charCodeAt(k) <= 0x17B3;
+    if (!letter(i)) return i;
+    let j = i + 1, seen = "";
+    for (let n = 0; n < 2 && s[j] === "\u17D2" && letter(j + 1); n++) j += 2;
+    if (s[j] === "៉" || s[j] === "៊") j++;
+    // ុ is also typed with a second vowel in place of a shifter: សុី for ស៊ី.
+    if (j < s.length && VOWELS.includes(s[j])) { j++; if (j < s.length && VOWELS.includes(s[j]) && s[j] !== s[j - 1] && (s[j] === "ុ" || s[j - 1] === "ុ")) j++; }
+    while (seen.length < 2 && j < s.length && TAIL.includes(s[j]) && !seen.includes(s[j])) seen += s[j++];
+    return j;
   }
   function splitClusters(run) {
-    return run.match(/[\u1780-\u17B3][\u17C9\u17CA]?(?:\u17D2[\u1780-\u17B3][\u17C9\u17CA]?)*[\u17B6-\u17D1\u17DD]*|[^]/gu) || [];
+    const out = [];
+    for (let i = 0; i < run.length;) { const j = Math.max(clusterEnd(run, i), i + (run.codePointAt(i) > 0xFFFF ? 2 : 1)); out.push(run.slice(i, j)); i = j; }
+    return out;
   }
+
 
   // Wiktionary's module has no rule for a few spellings and would leave Khmer letters in its output or give up.
   // They are put in a form it reads: ៀះ as ៀ + final h, ស្រ៊ as ស៊្រ, and a shifter that changes nothing is dropped.
@@ -240,9 +285,8 @@
 
   const DIGITS = /[\u17E0-\u17E9\u17F0-\u17F9]/gu;
   // The letters and signs of one run, where a subscript sign counts only with its letter; everything else is handled apart.
-  const RE_TOKEN = new RegExp([
-    "(?<run>[\\u1780-\\u17B3](?:\\u17D2?[\\u1780-\\u17B3]|[\\u17B6-\\u17D1\\u17D3\\u17DD])*)", "(?<etc>។ល។|។បេ។)", "(?<digits>[\\u17E0-\\u17E9]+|[\\u17F0-\\u17F9]+)",
-    "(?<repeat>ៗ)", "(?<space>\\s+)", "(?<zero>\\u200B+)", "(?<vowel>[\\u17B6-\\u17C5]+[\\u17C6-\\u17C8]?|[\\u17C6-\\u17C8])", "(?<other>[^])"].join("|"), "gu");
+  const RE_TOKEN = new RegExp(["(?<etc>។ល។|។បេ។)", "(?<digits>[\\u17E0-\\u17E9]+|[\\u17F0-\\u17F9]+)",
+    "(?<repeat>ៗ)", "(?<space>\\s+)", "(?<zero>\\u200B+)", "(?<vowel>[\\u17B6-\\u17C5][\\u17C6-\\u17C8]?|[\\u17C6-\\u17C8])", "(?<other>[^])"].join("|"), "yu");
   const STOPS = new Set(["។", "៕", "៖"]);
 
   // A vowel sign by itself is read as on the first consonant of each series: ិ is e or i.
@@ -259,10 +303,15 @@
   function romanize(input) {
     const tokens = [];
     const text = S.normalize(input);
-    for (const m of text.matchAll(RE_TOKEN)) {
-      const g = m.groups, t = m[0];
-      if (g.run) for (const w of segment(t)) tokens.push({ ...makeWord(w.text, w.known), cut: w.cut });
-      else if (g.etc) tokens.push({ type: "mark", text: t, same: G.become(t), spaced: true });
+    for (let i = 0; i < text.length;) {
+      // Letters first: one run of clusters, as far as they go.
+      let j = i;
+      for (let k; (k = clusterEnd(text, j)) > j;) j = k;
+      if (j > i) { for (const w of segment(text.slice(i, j))) tokens.push({ ...makeWord(w.text, w.known), cut: w.cut }); i = j; continue; }
+      RE_TOKEN.lastIndex = i;
+      const m = RE_TOKEN.exec(text), g = m.groups, t = m[0];
+      i = RE_TOKEN.lastIndex;
+      if (g.etc) tokens.push({ type: "mark", text: t, same: G.become(t), spaced: true });
       else if (g.digits) tokens.push({ type: "number", text: t, same: t.replace(DIGITS, d => d.codePointAt(0) & 15) });
       else if (g.repeat) {
         const prev = tokens.filter(x => x.type !== "space").at(-1);
@@ -270,11 +319,11 @@
       } else if (g.space) tokens.push({ type: "space", text: t });
       else if (g.zero) continue;
       else if (g.vowel) {
-        const out = readVowel(t);
-        tokens.push(out ? { type: "sign", text: t, out } : { type: "other", text: t, same: "" });
+        // ាំ is one vowel; a pair that makes none is two signs.
+        for (const x of readVowel(t) ? [t] : [...t]) { const out = readVowel(x); tokens.push(out ? { type: "sign", text: x, out } : { type: "other", text: x, same: "" }); }
       } else {
         const p = tokens.at(-1), same = G.become(t);
-        if (same !== undefined) tokens.push({ type: STOPS.has(t) ? "mark" : "other", text: t, same });
+        if (same !== undefined) tokens.push({ type: STOPS.has(t) ? "mark" : "other", text: t, same, apart: t >= "\u19E0" && t <= "\u19FF" });
         else if (p && p.type === "other" && /[\p{L}\p{N}\p{M}]/u.test(t) && /[\p{L}\p{N}\p{M}]$/u.test(p.text) && !G.SIGNS[p.text]) { p.text += t; p.same = p.text; }
         else tokens.push({ type: "other", text: t, same: t });
       }
@@ -298,6 +347,9 @@
       }
       let s = t.out ? t.out[system] ?? t.text : t.same;
       if (!s) return;
+      // IPA writes sounds, and punctuation has none: it is left out of that row, except inside what is not Khmer (3.5, km/h).
+      const plain = x => !!x && (x.type === "number" || x.type === "other" && /[\p{L}\p{N}]/u.test(x.text));
+      if (wrap && !t.out && /^\p{P}+$/u.test(s) && !(plain(tokens[i - 1]) && plain(tokens[i + 1]))) return;
       // A sign by itself has its own slashes: its two readings do not belong to the run of lemmas.
       if (t.type === "sign") s = wrap + s + wrap;
       const word = t.type !== "sign" && !!t.out && !!t.out[system];
@@ -307,13 +359,13 @@
         if (closes && (!spaced || stop || prev.word)) gap = false;
         else if (!spaced) gap = !(prev.opens || prev.both || both);
       }
-      if (t.text === "៛" && prev && !prev.opens) gap = true;
+      if (prev && !prev.opens && (t.text === "៛" || t.apart || prev.apart && !closes)) gap = true;
       if (prev && prev.word && !word) close();
       if (prev && gap) out.push(prev.word && word ? { s: " ", gap: true } : { s: " " });
       if (wrap && word && !(prev && prev.word)) out.push({ s: wrap });
       out.push(t.out ? { s, i } : { s });
       spaced = false;
-      prev = { word, stop, both, opens: /^[([{«“‘¿¡]$/u.test(s) };
+      prev = { word, stop, both, apart: t.apart, opens: /^[([{«“‘¿¡]$/u.test(s) };
     });
     close();
     return out;

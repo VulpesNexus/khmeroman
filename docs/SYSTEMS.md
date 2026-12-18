@@ -40,6 +40,16 @@ Google Translate's romanization follows none of these systems, and no descriptio
 
 The informal romanization of chats has no standard, so it is described in the page and not written by it. Sources: [Romanization of Khmer](https://en.wikipedia.org/wiki/Romanization_of_Khmer), which cites Joshua Wilwohl's research, and the spellings recorded by [Typer](https://github.com/Bayon-Labs/typer) (MIT). [Samdei Type](https://github.com/Samdei-Labs/samdei-type) and [AkaraAlpha](https://github.com/netra-ai-lab/Romanized-Khmer-to-Khmer-Transliteration) also convert it to Khmer script.
 
+## Letters, signs, and what is no cluster
+
+Letters make lemmas, and every other sign stands alone, with an explanation. Three rules follow from that:
+
+- **A cluster** is a letter, at most two subscripts, a shifter, one vowel sign (two when one is ុ, typed for a shifter as in សុី), and at most two other signs, none twice. What is piled on a letter beyond that is shown as signs standing alone: the third subscript of ក្ខ្គ្ឃ leaves its ្ apart. A mark typed twice in a row counts once.
+- **Letters that spell no known word** and have no vowel sign or stack to belong to are letters being listed, as in an alphabet or an acronym read out, and each is a lemma: កខគ is three. Where they do spell a word, it is the word: ធន, "wealth", inside ទធនប. A space keeps letters apart.
+- **An unknown word** is the run of unknown clusters written with a vowel sign or a stack, together with the one or two bare consonants that open, link, or close it. Three or more bare letters in a row are letters again.
+
+Dates of the lunar calendar (U+19E0 to U+19FF) are written out: *5 koet* is the fifth day of the waxing moon, *5 roc* of the waning one.
+
 ## Signs by themselves, and rare characters
 
 *js/signs.js* names and explains every sign of the two Khmer blocks of Unicode, from the [Unicode names list](https://www.unicode.org/Public/UNIDATA/NamesList.txt) and Wikipedia's [Khmer script](https://en.wikipedia.org/wiki/Khmer_script). A test checks that every character is either read or explained.
@@ -49,7 +59,7 @@ The informal romanization of chats has no standard, so it is described in the pa
 - **ឝ** and **ឞ**, used for Sanskrit and Pali, are read as ស, and are *ś* and *ṣ* in ALA-LC. **ឣ** and **ឤ** are read as អ and អា, for which Unicode says to write them.
 - **ៜ** is no punctuation: it stands for a vowel left out in Sanskrit, like the Devanagari avagraha. No table gives it a value, so it becomes an apostrophe in all systems.
 - **្** without a consonant after it is ignored.
-- The digits of divination (៰–៹) become digits. The lunar date symbols are explained and kept as they are.
+- The digits of divination (៰–៹) become digits. The lunar date symbols are explained and written out.
 
 ## Personal names
 

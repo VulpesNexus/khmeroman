@@ -20,13 +20,15 @@
 
   // Puts the signs of each cluster in one order, so that variant typing orders look alike.
   function normalize(text) {
-    return text.normalize("NFC").replace(/[\u200C\u200D\u2060\uFEFF\u17B4\u17B5]/g, "")
+    return text.normalize("NFC").replace(/[\u200C\u200D\u2060\uFEFF\u17B4\u17B5]/g, "").replace(/([\u17B6-\u17D1\u17DD])\1+/gu, "$1")
       .replace(/េី/gu, "ើ").replace(/េា/gu, "ោ").replace(/ំា/gu, "ាំ").replace(/ំុ/gu, "ុំ").replace(/ះា/gu, "ាះ")
       .replace(/្្+/gu, J).replace(new RegExp(`([${DEP}ំះ]+)((?:${J}[${C}])+)`, "gu"), "$2$1")
       .replace(new RegExp(`([៉៊])((?:${J}[${C}])+)`, "gu"), "$2$1")
       .replace(new RegExp(`([${DEP}]+)([៉៊])`, "gu"), "$2$1")
       .replace(new RegExp(`([័៌៍៎៏់])((?:${J}[${C}])*[${DEP}]+|(?:${J}[${C}])+)`, "gu"), "$2$1")
-      .replace(new RegExp(`${J}រ(${J}[${C}])`, "gu"), `$1${J}រ`);
+      .replace(new RegExp(`${J}រ(${J}[${C}])`, "gu"), `$1${J}រ`)
+      // Once more: putting the signs in order can bring two of the same together.
+      .replace(/([\u17B6-\u17D1\u17DD])\1+/gu, "$1");
   }
 
   function parse(word) {

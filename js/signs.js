@@ -13,9 +13,9 @@
     "ៗ": ["Lek too", "លេខទោ", "“Figure two.” It repeats the word or phrase before it.", ""],
     "។ល។": ["La", "ល៉ៈ", "And so on, like “etc.”", ".l."],
     "។បេ។": ["Beyyal", "បេយ្យាល", "And so on, like “etc.”", ".p."],
-    "៘": ["Beyyal", "បេយ្យាល", "And so on, like “etc.” It is now written ។ល។.", "etc."],
-    "៙": ["Phnek moan", "ភ្នែកមាន់", "“Cock’s eye.” It opens a poem or a religious text.", ""],
-    "៚": ["Koomoot", "គោមូត្រ", "“Cow urine.” It closes a poem or a religious text.", ""],
+    "៘": ["Beyyal", "បេយ្យាល", "Obsolete. And so on, like “etc.” It is now written ។ល។.", "etc."],
+    "៙": ["Phnek moan", "ភ្នែកមាន់", "“Cock’s eye.” It opens a poem or a religious text. It has no Latin counterpart, so it is left out.", ""],
+    "៚": ["Koomoot", "គោមូត្រ", "“Cow urine.” It closes a poem or a religious text. It has no Latin counterpart, so it is left out.", ""],
     "៛": ["Riel", "រៀល", "The currency of Cambodia.", "riel"],
     "ៜ": ["Avakraha sannya", "អវគ្រហសញ្ញា", "Rare. It stands for a vowel left out in Sanskrit, like an apostrophe.", "’"],
     "៉": ["Muusekatoan", "មូសិកទន្ត", "“Mouse teeth.” It moves a consonant of the second series to the first. " + ATTACHED],
@@ -28,13 +28,13 @@
     "័": ["Samyok sannya", "សំយោគសញ្ញា", "It marks a short vowel, mostly in words from Sanskrit and Pali. " + ATTACHED],
     "៑": ["Viriam", "វិរាម", "Mostly obsolete. It removes the vowel of a consonant. " + ATTACHED],
     "្": ["Coeng", "ជើង", "“Foot.” It puts the next consonant below the line, so it is never seen by itself."],
-    "៓": ["Bathamasat", "", "Meant for dates of the lunar calendar, and replaced by the lunar date symbols."],
-    "៝": ["Atthacan", "", "Mostly obsolete. It keeps the vowel of a final consonant. " + ATTACHED],
+    "៓": ["Bathamasat", "បឋមាសាឍ", "Meant for dates of the lunar calendar, and replaced by the lunar date symbols."],
+    "៝": ["Atthacan", "អឌ្ឍចន្ទ", "“Half moon.” Mostly obsolete. It keeps the vowel of a final consonant. " + ATTACHED],
     "ំ": ["Nikahit", "និគ្គហិត", "It adds a final m. " + ATTACHED],
     "ះ": ["Reahmuk", "រះមុខ", "“Shining face.” It adds a final h. " + ATTACHED],
     "ៈ": ["Yukaleakpintu", "យុគលពិន្ទុ", "“Pair of dots.” It gives a short vowel, cut off at the end. " + ATTACHED],
-    "᧠": ["Pathamasat", "បឋមាសាឍ", "Lunar calendar: the first of two eighth months."],
-    "᧰": ["Tuteyasat", "ទុតិយាសាឍ", "Lunar calendar: the second of two eighth months."]
+    "᧠": ["Pathamasat", "បឋមាសាឍ", "Lunar calendar: the first of two eighth months.", "pathamasat"],
+    "᧰": ["Tuteyasat", "ទុតិយាសាឍ", "Lunar calendar: the second of two eighth months.", "tuteyasat"]
   };
   const VOWEL = "Vowel sign. It belongs on a consonant, whose series decides between the two readings.";
   const VOWEL_ONE = "Vowel sign. It belongs on a consonant, and reads the same in both series.";
@@ -50,12 +50,17 @@
     const c = text.codePointAt(0);
     if (c > 0x19E0 && c < 0x19F0) return { name: `${c - 0x19E0} koet`, khmer: "កើត", note: `Lunar calendar: day ${c - 0x19E0} of the waxing moon.` };
     if (c > 0x19F0 && c < 0x1A00) return { name: `${c - 0x19F0} roc`, khmer: "រោច", note: `Lunar calendar: day ${c - 0x19F0} of the waning moon.` };
-    if (/^[\u17F0-\u17F9]+$/u.test(text)) return { name: "Lek attak", khmer: "", note: "Digits used in divination, not for counting." };
+    if (/^[\u17F0-\u17F9]+$/u.test(text)) return { name: "Lek attak", khmer: "លេខអត្តៈ", note: "Digits of atta, a way of telling fortunes by numbers. They are not used for counting." };
     if (/^[\u17E0-\u17E9]+$/u.test(text)) return { name: "Number", khmer: "", note: "Its digits are converted." };
     if (/[\p{L}\p{N}]/u.test(text)) return { name: "", khmer: "", note: "Not Khmer. It is left as it is." };
     return { name: "", khmer: "", note: "Punctuation. It is left as it is." };
   }
-  const become = text => SIGNS[text] ? SIGNS[text][3] ?? "" : undefined;
+  // A date of the lunar calendar is written out: "5 koet" is the fifth day of the waxing moon.
+  function become(text) {
+    if (SIGNS[text]) return SIGNS[text][3] ?? "";
+    const c = text.codePointAt(0);
+    return c >= 0x19E0 && c <= 0x19FF ? describe(text).name.toLowerCase() : undefined;
+  }
 
   root.KhmerSigns = { SIGNS, LETTERS, VOWEL, VOWEL_ONE, describe, become };
 })(typeof globalThis !== "undefined" ? globalThis : this);

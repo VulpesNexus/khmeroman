@@ -43,6 +43,8 @@
   const count = (n, one, many) => n.toLocaleString("en") + " " + (n === 1 ? one : many);
   const wrapped = (s, text, otherwise = "—") => text ? (s.wrap || "") + text + (s.wrap || "") : otherwise;
 
+  window.KhmerKeyboard.start({ input, button: $("keyboardBtn"), load: () => store.get("ownKeys", false), save: v => store.set("ownKeys", v) });
+
   // ---- Theme ----
   const root = document.documentElement;
   function showTheme(t) {
@@ -136,7 +138,7 @@
         b.addEventListener("click", () => { input.value = x; update(); input.focus(); });
         row.append(b);
       }
-      box.append(el("div", { className: "results-empty" }, el("p", { textContent: "Enter Khmer text above to romanize it, or try one of these:" }), el("p"), row));
+      box.append(el("div", { className: "results-empty" }, el("p", { textContent: "Enter Khmer text above to transcribe it, or try one of these:" }), el("p"), row));
     } else if (!sys.length && !people.length) box.append(el("div", { className: "results-empty", textContent: "Select at least one system above." }));
     else for (const s of sys) box.append(resultRow(s));
     if (people.length) box.append(namesRow(people));
@@ -145,14 +147,13 @@
     tokens.forEach((t, i) => {
       if (t.type === "space") { if (t.text.includes("\n")) grid.append(el("span", { className: "break" })); return; }
       if (t.type === "word") return grid.append(lemmaCard(t, i, sys));
-      if (t.type === "sign") return grid.append(signCard(t, i, sys));
       const before = grid.lastElementChild, touches = tokens[i - 1] && tokens[i - 1].type !== "space";
       const sign = touches && before && (before.matches(".lemma-mark") ? before : before.querySelector(".lemma-mark:last-child"));
       // 3.12 and e-mail are one thing, while each Khmer sign has an explanation of its own.
-      if (sign && sign.dataset.plain && !G.describe(t.text).name) { sign.firstChild.data += t.text; return; }
-      const mark = markFor(t);
-      // A sign that follows a lemma stays on its row.
-      if (touches && before && !before.matches(".break")) {
+      if (sign && sign.dataset.plain && t.type !== "sign" && !G.describe(t.text).name) { sign.firstChild.data += t.text; return; }
+      const mark = markFor(t, i, sys);
+      // A sign that follows a lemma stays on its row, and so do the next few. A long string of them wraps like the cards.
+      if (touches && before && (before.matches(".lemma-card") || before.matches(".lemma-group") && before.childElementCount < 4)) {
         const g = before.matches(".lemma-group") ? before : el("div", { className: "lemma-group" });
         if (g !== before) { before.replaceWith(g); g.append(before); }
         g.append(mark);
@@ -214,10 +215,10 @@
     if (article) {
       // One sense for each of the first two parts of speech: ខ្ញុំ is a servant, but mostly "I".
       const brief = article.senses.slice(0, 2).map(x => x[1][0]).join("; ");
-      if (brief) open.append(el("span", { className: "lemma-meaning", textContent: brief }));
+      if (brief) open.append(el("span", { className: "lemma-meaning", lang: "en", textContent: brief }));
       card.append(articleLink(article));
     }
-    if (!article?.senses.length && G.LETTERS[t.text]) open.append(el("span", { className: "lemma-meaning", textContent: G.LETTERS[t.text] }));
+    if (!article?.senses.length && G.LETTERS[t.text]) open.append(el("span", { className: "lemma-meaning", lang: "en", textContent: G.LETTERS[t.text] }));
     if (guess) open.append(el("span", { className: "sr-only", textContent: "guessed by rule" }));
     card.dataset.i = i;
     open.addEventListener("click", () => selected === i ? closeEditor() : openEditor(i));
@@ -233,9 +234,19 @@
     return out;
   }
   // Signs are not lemmas: grayed out, without a frame, and explained when pointed at, focused, or tapped.
-  function markFor(t) {
-    const n = el("span", { className: "lemma-mark", lang: "km", tabIndex: 0, role: "note" }, shown1(t.text), el("span", { className: "tip", lang: "en" }, ...signNote(G.describe(t.text))));
-    if (!G.describe(t.text).name) n.dataset.plain = "1";
+  function markFor(t, i, sys) {
+    let d = G.describe(t.text), rows = null;
+    // A sign with a sound of its own says how each system writes it.
+    if (t.type === "sign") {
+      if (!G.SIGNS[t.text]) d = { name: "Srak " + t.out.geographic.split(" ~ ")[0], khmer: "ស្រៈអ" + t.text, note: t.out.wiktionary.includes("~") ? G.VOWEL : G.VOWEL_ONE };
+      rows = el("span", { className: "tip-readings" });
+      for (const s of sys) rows.append(el("span", {}, el("span", { className: "lemma-sys-tag", textContent: s.short }), el("span", { lang: "km-Latn", textContent: wrapped(s, t.out[s.id]) })));
+    }
+    const note = signNote(d);
+    if (rows && rows.childElementCount) note.splice(d.name ? 1 : 0, 0, rows);
+    const n = el("span", { className: "lemma-mark", lang: "km", tabIndex: 0, role: "note" }, shown1(t.text), el("span", { className: "tip", lang: "en" }, ...note));
+    if (t.type === "sign") n.dataset.i = i;
+    if (!d.name) n.dataset.plain = "1";
     // Starts at the sign, or further left where it would run off the page.
     const place = () => {
       const tip = n.querySelector(".tip");
@@ -246,17 +257,6 @@
     n.addEventListener("focus", place);
     return n;
   }
-  // A vowel sign by itself has readings, so it gets a card, but nothing to edit.
-  function signCard(t, i, sys) {
-    const rows = el("div", { className: "lemma-readings" });
-    for (const s of sys) rows.append(el("div", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: s.short }), el("span", { lang: "km-Latn", textContent: wrapped(s, t.out[s.id]) })));
-    const own = G.SIGNS[t.text], d = own ? G.describe(t.text)
-      : { name: "Srak " + t.out.geographic.split(" ~ ")[0], khmer: "ស្រៈអ" + t.text, note: t.out.wiktionary.includes("~") ? G.VOWEL : G.VOWEL_ONE };
-    const card = el("div", { className: "lemma-card sign-card" }, el("div", { className: "lemma-open" }, el("span", { className: "lemma-khmer", lang: "km", textContent: shown1(t.text) }), rows, el("div", { className: "sign-note" }, ...signNote(d))));
-    card.dataset.i = i;
-    return card;
-  }
-
   function articleLink(a) {
     return el("a", { className: "sys-link article-link", href: a.url, target: "_blank", rel: "noopener", "aria-label": `${a.title} in Wiktionary` }, "Wiktionary", ICONS.link());
   }
@@ -339,6 +339,11 @@
       $("meanings").append(el("div", { className: "field-label" }, "Meaning, from ", articleLink(article)));
       for (const [p, list] of article.senses) $("meanings").append(el("p", {}, el("i", { textContent: p }), el("span", { textContent: list.join("; ") })));
     }
+    else if (G.LETTERS[t.text]) {
+      // What the page itself says of a letter, in full: the card cuts it short.
+      $("meanings").hidden = false;
+      $("meanings").append(el("div", { className: "field-label", textContent: "About this letter" }), el("p", { textContent: G.LETTERS[t.text] }));
+    }
     $("resetBtn").hidden = !fixes.words[t.text];
 
     const pieces = R.splitClusters(t.text), next = tokens[i + 1];
@@ -417,7 +422,9 @@
       if (f.words[w] === before.words[w]) continue;
       const { [w]: r, ...rest } = f.words;
       R.setCorrections({ words: rest, splits: f.splits });
-      if (r === "" ? R.segment(w).length === 1 : r === R.readingsOf(w)?.[0] && R.segment(w).length === 1) f.words = rest;
+      // One lemma by itself and in this text: what stands around a word can decide how it is cut.
+      const whole = R.segment(w).length === 1 && R.romanize(input.value).some(t => t.text === w);
+      if (r === "" ? whole : r === R.readingsOf(w)?.[0] && whole) f.words = rest;
     }
     for (const w of Object.keys(f.splits)) {
       if (String(f.splits[w]) === String(before.splits[w])) continue;
@@ -496,7 +503,7 @@
   online.checked = store.get("online", false) === true;
   const since = R.sources.find(s => s.id === "wiktionary")?.date || "";
   function showNetwork() {
-    $("network").replaceChildren(online.checked ? ICONS.globe() : ICONS.shield(), online.checked ? "Online look-up" : "Offline");
+    $("network").replaceChildren(online.checked ? ICONS.globe() : ICONS.shield(), online.checked ? "Online look-up enabled" : "Offline");
     $("network").title = online.checked ? "Components of your text are looked up on wiktionary.org" : "Nothing you type leaves this page";
   }
   showNetwork();

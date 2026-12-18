@@ -1,0 +1,133 @@
+/*
+ * A Khmer keyboard on the screen, for a desktop without one: the NiDA layout, as "Khmer (NIDA)" in the keyboard data of
+ * Unicode CLDR 42 (Unicode License). Keys insert at the cursor of the text box. On request, the keys of the physical
+ * keyboard type the same letters while the panel is open.
+ */
+(function (root) {
+  "use strict";
+  // Each key: [code of the physical key, plain, with Shift, with AltGr].
+  const ROWS = [
+    [["Backquote", "\u00AB", "\u00BB", "\u200D"], ["Digit1", "១", "!", "\u200C"], ["Digit2", "២", "ៗ", "@"], ["Digit3", "៣", "\u0022", "៑"], ["Digit4", "៤", "៛", "$"], ["Digit5", "៥", "%", "\u20AC"], ["Digit6", "៦", "៍", "៙"], ["Digit7", "៧", "័", "៚"], ["Digit8", "៨", "៏", "*"], ["Digit9", "៩", "(", "{"], ["Digit0", "០", ")", "}"], ["Minus", "ឥ", "៌", "\u00D7"], ["Equal", "ឲ", "=", "៎"]],
+    [["KeyQ", "ឆ", "ឈ", ""], ["KeyW", "ឹ", "ឺ", ""], ["KeyE", "េ", "ែ", "ឯ"], ["KeyR", "រ", "ឬ", "ឫ"], ["KeyT", "ត", "ទ", ""], ["KeyY", "យ", "ួ", ""], ["KeyU", "ុ", "ូ", ""], ["KeyI", "ិ", "ី", "ឦ"], ["KeyO", "ោ", "ៅ", "ឱ"], ["KeyP", "ផ", "ភ", "ឰ"], ["BracketLeft", "ៀ", "ឿ", "ឩ"], ["BracketRight", "ឪ", "ឧ", "ឳ"], ["Backslash", "ឮ", "ឭ", "\u005C"]],
+    [["KeyA", "ា", "ាំ", ""], ["KeyS", "ស", "ៃ", ""], ["KeyD", "ដ", "ឌ", ""], ["KeyF", "ថ", "ធ", ""], ["KeyG", "ង", "អ", ""], ["KeyH", "ហ", "ះ", ""], ["KeyJ", "្", "ញ", ""], ["KeyK", "ក", "គ", ""], ["KeyL", "ល", "ឡ", ""], ["Semicolon", "ើ", "ោះ", "៖"], ["Quote", "់", "៉", "ៈ"]],
+    [["KeyZ", "ឋ", "ឍ", ""], ["KeyX", "ខ", "ឃ", ""], ["KeyC", "ច", "ជ", ""], ["KeyV", "វ", "េះ", ""], ["KeyB", "ប", "ព", ""], ["KeyN", "ន", "ណ", ""], ["KeyM", "ម", "ំ", ""], ["Comma", "ុំ", "ុះ", ","], ["Period", "។", "៕", "."], ["Slash", "៊", "?", "/"]]
+  ];
+  const SPACE = ["Space", "\u200B", " ", "\u00A0"];
+  const NAMES = { "\u200B": "invisible space", " ": "space", "\u00A0": "no-break space", "\u200C": "ZWNJ", "\u200D": "ZWJ" };
+  // A mark that sits on a consonant is shown on a dotted circle.
+  const shown = t => NAMES[t] || (/^\p{M}/u.test(t) ? "\u25CC" + t : t);
+
+  function start({ input, button, load, save }) {
+    const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+    let panel = null, layer = 0, sticky = 0, physical = load() === true;
+    const keys = new Map();
+
+    function insert(text) {
+      input.setRangeText(text, input.selectionStart, input.selectionEnd, "end");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    function erase() {
+      if (input.selectionStart === input.selectionEnd) {
+        if (!input.selectionStart) return;
+        // One code point at a time, as Khmer keyboards do: a wrong vowel goes without its consonant.
+        const before = input.value.slice(0, input.selectionStart), last = [...before].at(-1);
+        input.setSelectionRange(before.length - last.length, before.length);
+      }
+      insert("");
+    }
+    function show(n) {
+      layer = n;
+      for (const [code, b] of keys) {
+        const key = code === "Space" ? SPACE : ROWS.flat().find(k => k[0] === code), t = key[1 + n] || "";
+        b.textContent = shown(t);
+        b.disabled = !t;
+        b.dataset.t = t;
+        b.setAttribute("aria-label", NAMES[t] || t);
+        b.classList.toggle("is-word", !!NAMES[t]);
+      }
+      panel.querySelector("[data-layer='1']").setAttribute("aria-pressed", n === 1);
+      panel.querySelector("[data-layer='2']").setAttribute("aria-pressed", n === 2);
+    }
+    function build() {
+      const close = el("button", { type: "button", className: "icon-btn", title: "Close", innerHTML: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' });
+      close.setAttribute("aria-label", "Close the keyboard");
+      const box = el("input", { type: "checkbox", checked: physical });
+      const bar = el("div", { className: "kb-bar" }, el("span", { className: "kb-title", textContent: "Khmer keyboard" }),
+        el("label", { className: "sys-check kb-physical" }, box, el("span", { className: "check-box", innerHTML: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' }), "Type with my own keys"), close);
+      panel = el("div", { className: "kb-panel", id: "keyboardPanel" }, bar);
+      panel.setAttribute("role", "group");
+      panel.setAttribute("aria-label", "Khmer keyboard");
+      const key = (code, cls = "") => { const b = el("button", { type: "button", className: "kb-key " + cls, lang: "km" }); keys.set(code, b); return b; };
+      for (const row of ROWS) panel.append(el("div", { className: "kb-row" }, ...row.map(k => key(k[0]))));
+      const mod = (n, text) => { const b = el("button", { type: "button", className: "kb-key kb-mod", textContent: text }); b.dataset.layer = n; return b; };
+      const back = el("button", { type: "button", className: "kb-key kb-mod", textContent: "\u232B" });
+      back.setAttribute("aria-label", "Delete the sign before the cursor");
+      back.dataset.back = "1";
+      panel.append(el("div", { className: "kb-row" }, mod(1, "Shift"), mod(2, "AltGr"), key("Space", "kb-space"), back));
+      document.body.append(panel);
+      show(0);
+
+      // The text box keeps the focus, and its cursor, while the mouse works the keys.
+      panel.addEventListener("pointerdown", e => { if (e.target.closest(".kb-key")) e.preventDefault(); });
+      panel.addEventListener("click", e => {
+        const b = e.target.closest(".kb-key");
+        if (!b) return;
+        if (b.dataset.layer) { sticky = sticky === +b.dataset.layer ? 0 : +b.dataset.layer; return show(sticky); }
+        if (b.dataset.back) return erase();
+        insert(b.dataset.t);
+        // Shift and AltGr hold for one key, as on a phone.
+        if (sticky) show(sticky = 0);
+      });
+      close.addEventListener("click", () => toggle(false));
+      box.addEventListener("change", () => { physical = box.checked; save(physical); input.focus(); });
+      // Moved by its bar, and kept inside the window.
+      let grip = null;
+      const keep = () => {
+        const r = panel.getBoundingClientRect(), w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
+        panel.style.left = Math.max(4, Math.min(r.left, w - r.width - 4)) + "px";
+        panel.style.top = Math.max(4, Math.min(r.top, h - r.height - 4)) + "px";
+        panel.style.right = panel.style.bottom = "auto";
+      };
+      bar.addEventListener("pointerdown", e => {
+        if (e.target.closest("button, label")) return;
+        const r = panel.getBoundingClientRect();
+        grip = { x: e.clientX - r.left, y: e.clientY - r.top };
+        bar.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+      bar.addEventListener("pointermove", e => { if (grip) { panel.style.left = e.clientX - grip.x + "px"; panel.style.top = e.clientY - grip.y + "px"; panel.style.right = panel.style.bottom = "auto"; keep(); } });
+      bar.addEventListener("pointerup", () => { grip = null; });
+      addEventListener("resize", () => { if (!panel.hidden && panel.style.left) keep(); });
+    }
+    function toggle(open = !panel || panel.hidden) {
+      if (!panel) build();
+      panel.hidden = !open;
+      button.setAttribute("aria-pressed", open);
+      if (open) input.focus(); else show(sticky = 0);
+    }
+    button.addEventListener("click", () => toggle());
+
+    const held = e => e.getModifierState("AltGraph") || e.ctrlKey && e.altKey ? 2 : e.shiftKey ? 1 : 0;
+    input.addEventListener("keydown", e => {
+      if (!panel || panel.hidden) return;
+      if (e.key === "Escape") return toggle(false);
+      if (!physical || e.isComposing) return;
+      if (!sticky) show(held(e));
+      const n = sticky || held(e);
+      // Shortcuts keep their meaning: Ctrl+C is not a letter.
+      if (n !== 2 && (e.ctrlKey || e.metaKey || e.altKey)) return;
+      const k = e.code === "Space" ? SPACE : ROWS.flat().find(x => x[0] === e.code);
+      if (!k) return;
+      e.preventDefault();
+      if (!k[1 + n]) return;
+      insert(k[1 + n]);
+      const b = keys.get(k[0]);
+      b.classList.add("is-down");
+      setTimeout(() => b.classList.remove("is-down"), 120);
+      if (sticky) show(sticky = 0);
+    });
+    input.addEventListener("keyup", e => { if (panel && !panel.hidden && physical && !sticky) show(held(e)); });
+  }
+
+  root.KhmerKeyboard = { ROWS, SPACE, start };
+})(typeof globalThis !== "undefined" ? globalThis : this);

@@ -44,13 +44,14 @@ test("compounds are written apart where their reading is", () => {
   assert.equal(line("ព្រះរាជាណាចក្រកម្ពុជា", "alalc"), "braḥ rājāṇācakr kambujā");
   assert.equal(line("ភ្នំពេញ", "ungegn"), "phnum pénh");
 });
-test("IPA goes between slashes, with digits and punctuation outside", () => {
-  assert.equal(line("ភាសាខ្មែរ។", "ipa"), "/" + line("ភាសាខ្មែរ", "ipa").slice(1, -1) + "/.");
+test("IPA goes between slashes, with digits outside and no punctuation", () => {
+  assert.equal(line("ភាសាខ្មែរ។", "ipa"), line("ភាសាខ្មែរ", "ipa"));
+  assert.equal(line("ភាសាខ្មែរ។", "ungegn"), line("ភាសាខ្មែរ", "ungegn") + ".");
   assert.match(line("ឆ្នាំ២០២៦ ខ្មែរ\nខ្មែរ", "ipa"), /^\/[^/]+\/ 2026 \/[^/]+\/\n\/[^/]+\/$/u);
   assert.equal(line("3.5", "ipa"), "3.5");
   const k = line("ខ្មែរ", "ipa");
-  assert.equal(line("ខ្មែរ/ខ្មែរ km/h", "ipa"), `${k} / ${k} km/h`);
-  assert.equal(line("¿ខ្មែរ?", "ipa"), `¿${k}?`);
+  assert.equal(line("ខ្មែរ/ខ្មែរ, (ខ្មែរ) km/h", "ipa"), `/${k.slice(1, -1)} ${k.slice(1, -1)} ${k.slice(1, -1)}/ km/h`);
+  assert.equal(line("¿ខ្មែរ?", "ipa"), k);
 });
 test("articles and meanings", () => {
   const a = R.articleOf("ខ្ញុំ");
@@ -91,6 +92,23 @@ test("vowel signs by themselves have both readings", () => {
   assert.equal(line("ា", "alalc"), "ā");
   assert.equal(line("ាំ", "geographic"), "am ~ oam");
 });
+const cut = text => R.romanize(text).map(t => t.text).join("|");
+test("letters that spell no word are read one by one", () => {
+  assert.equal(cut("កខគឃង"), "ក|ខ|គ|ឃ|ង");
+  assert.equal(cut("ឱឲឳ"), "ឱ|ឲ|ឳ");
+  // A word among them is still a word, and an unknown word keeps the bare consonants that link and close it.
+  assert.equal(cut("ទធនប"), "ទ|ធន|ប");
+  assert.equal(R.romanize("ហ្សាបផូឍថ").filter(t => t.source === "rules").map(t => t.text).join("|"), "ហ្សាបផូឍថ");
+});
+test("what is piled on a letter beyond a cluster of Khmer stands apart", () => {
+  assert.equal(cut("ក្ខ្គ្ឃ"), "ក្ខ្គ|្|ឃ");
+  assert.equal(cut("កាិី"), "កា|ិ|ី");
+  assert.equal(cut("ាិ"), "ា|ិ");
+  assert.equal(cut("ក់់់"), "ក់");
+  for (const t of ["មះាះ", "កាំា", "ក៍ិ៍"]) assert.equal(R.romanize(t).length, 1, t);
+  assert.equal(R.romanize("សុីលីកា").every(t => t.type === "word"), true);
+  assert.equal(line("᧡᧿", "ipa"), "1 koet 15 roc");
+});
 test("a subscript sign without its letter does not spoil the word", () => {
   assert.equal(line("ឝ្", "alalc"), "śa");
   assert.equal(line("១០០៛", "alalc"), "100 riel");
@@ -106,12 +124,18 @@ test("odd input never throws", () => {
   for (const t of ["", " ", "្", "ា", "់់", "ក្", "ៗ", "\u17D2\u17D2ក", "ឲ្យ", "ឱ្យ", "😀ក", "កាាាា", "ក៍៍"]) for (const s of R.SYSTEMS) assert.equal(typeof line(t, s.id), "string");
 });
 test("every listed word gives Latin text in all systems", () => {
-  const bad = [];
-  for (const w of R.words.keys()) for (const t of R.romanize(w)) for (const s of R.SYSTEMS) {
+  const bad = [], piled = [];
+  for (const w of R.words.keys()) {
+    const tokens = R.romanize(w);
+    // Two slips of the lists pile two vowels on a letter, which is no cluster of Khmer: the second stands apart, as a sign.
+    if (tokens.some(t => t.type !== "word")) { piled.push(w); continue; }
+    for (const t of tokens) for (const s of R.SYSTEMS) {
     const x = t.out ? t.out[s.id] : t.same;
-    if (typeof x !== "string" || !x || /[\u1780-\u17FF]|undefined|null/u.test(x)) bad.push(`${w} ${s.id} ${x}`);
+      if (typeof x !== "string" || !x || /[\u1780-\u17FF]|undefined|null/u.test(x)) bad.push(`${w} ${s.id} ${x}`);
+    }
   }
   assert.deepEqual(bad, []);
+  assert.deepEqual(piled, ["សមសូួន", "អព្ចាឹង"]);
 });
 test("random Khmer letters and signs never throw", () => {
   let seed = 7; const rnd = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;

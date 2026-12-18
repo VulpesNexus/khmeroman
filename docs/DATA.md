@@ -18,6 +18,10 @@ It is used under the LGPL 2.1, the license [the repository it comes from](https:
 
 *data/names.js* holds 1,459 parts of names with their usual spellings, from [khmer-name-romanizer](https://github.com/hangsopheak/khmer-name-romanizer) (MIT), which mined them from Wikidata, Wikipedia, and lists checked by readers of Khmer. They are single surnames and given names; nobody's full name is stored. Spellings whose consonants do not fit the Khmer are dropped by the build, since some pairs were misaligned, and so are spellings of two words.
 
+## The keyboard layout
+
+*js/keyboard.js* holds the three layers of the NiDA layout (plain, Shift, and AltGr), copied from *keyboards/windows/km-t-k0-windows-extended.xml*, "Khmer (NIDA)", in [Unicode CLDR](https://github.com/unicode-org/cldr) 42, under the Unicode License. The space bar gives the invisible space that Khmer puts between words, and Shift with it a visible one.
+
 ## Rebuild
 
 1. `python -I tools/fetch-wiktionary.py <folder>/wikt.json`. Wiktionary limits the rate, so it takes a while.

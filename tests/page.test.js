@@ -57,7 +57,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.equal(await b.run(text("network")), "Offline");
     await b.run(`window.down = true; document.getElementById("online").click()`); await new Promise(r => setTimeout(r, 1200));
     assert.equal(await b.run(`document.querySelectorAll(".article-link").length`), 1);
-    assert.equal(await b.run(text("network")), "Online look-up");
+    assert.equal(await b.run(text("network")), "Online look-up enabled");
     await b.run(`window.down = false; document.getElementById("khmerInput").dispatchEvent(new Event("input"))`); await new Promise(r => setTimeout(r, 1400));
     assert.deepEqual(await b.run(`[...document.querySelectorAll(".lemma-meaning")].at(-1).textContent`), "made-up word");
     assert.match(await b.run(first), /chlɑpkhliə/);
@@ -142,6 +142,39 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.run(`document.getElementById("themeToggle").click()`);
     assert.notEqual(await b.run(`document.documentElement.dataset.theme`), theme);
     assert.ok(await b.run(`document.documentElement.scrollWidth <= innerWidth`), "no sideways scrolling");
+    // Every sign of the Khmer blocks at once: nothing is wider than the page or its card, and each sign is explained by name.
+    await b.type("កខគឃងឝឞឣឤឥឦឱឲឳ ក្ខ្គ្ឃ្ង្ច្ឆាិីឹឺុូួើឿៀេែៃោៅំះៈ៉៊់៌៍៎៏័៑្៓។៕៖ៗ៘៙៚៛ៜ៝០១២៰៱៲᧠᧡᧢᧰᧱᧿");
+    assert.ok(await b.run(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`));
+    assert.equal(await b.run(`[...document.querySelectorAll(".lemma-card")].filter(c => c.querySelector(".lemma-khmer").getBoundingClientRect().right > c.getBoundingClientRect().right).length`), 0);
+    assert.equal(await b.run(`[...document.querySelectorAll(".lemma-mark")].filter(n => !n.querySelector(".tip b")).length`), 0);
+    assert.match(await b.run(`[...document.querySelectorAll(".lemma-mark")].find(n => n.firstChild.data === "◌ះ").querySelector(".tip").textContent`), /Reahmuk.*ah ~ eah.*final h/su);
+    assert.equal(await b.run(`[...document.querySelectorAll(".result-text")].filter(n => /[\\u1780-\\u17FF\\u19E0-\\u19FF]/u.test(n.textContent)).length`), 0);
+    // A vowel sign after a bracket keeps its own explanation, and a join next to listed letters is kept.
+    await b.type("(ា");
+    assert.match(await b.run(`[...document.querySelectorAll(".lemma-mark")].at(-1).querySelector(".tip").textContent`), /Srak/);
+    await b.type("ខ្មែរកខគ");
+    await b.run(`document.querySelector(".lemma-open").click()`);
+    await b.run(`[...document.querySelectorAll("#lemmaGrid button")].find(n => /^Join/.test(n.textContent)).click()`); await new Promise(r => setTimeout(r, 300));
+    assert.deepEqual(await b.run(`[...document.querySelectorAll(".lemma-khmer")].map(n => n.textContent)`), ["ខ្មែរក", "ខ", "គ"]);
+    // The keyboard on the screen types at the cursor, and the physical keys only when asked.
+    await b.type("");
+    await b.run(`document.getElementById("keyboardBtn").click()`);
+    const key = t => b.run(`[...document.querySelectorAll(".kb-key")].find(k => k.textContent === ${JSON.stringify(t)}).click()`);
+    for (const t of ["ខ", "◌្", "ម", "Shift", "◌ែ", "រ"]) await key(t);
+    assert.equal(await b.run(`document.getElementById("khmerInput").value`), "ខ្មែរ");
+    await new Promise(r => setTimeout(r, 400));
+    assert.equal(await b.run(`document.querySelector(".lemma-khmer").textContent`), "ខ្មែរ");
+    const press = async (code, k) => { await b.send("Input.dispatchKeyEvent", { type: "rawKeyDown", code, key: k }); await b.send("Input.dispatchKeyEvent", { type: "keyUp", code, key: k }); };
+    await b.run(`document.getElementById("khmerInput").focus()`);
+    await press("KeyK", "k");
+    assert.equal(await b.run(`document.getElementById("khmerInput").value`), "ខ្មែរ");
+    await b.run(`document.querySelector(".kb-physical input").click()`);
+    await press("KeyK", "k");
+    assert.equal(await b.run(`document.getElementById("khmerInput").value`), "ខ្មែរក");
+    await key("⌫");
+    assert.equal(await b.run(`document.getElementById("khmerInput").value`), "ខ្មែរ");
+    await press("Escape", "Escape");
+    assert.equal(await b.run(`document.getElementById("keyboardPanel").hidden`), true);
     await b.type("<img src=x onerror=alert(1)>ខ្មែរ");
     assert.equal(await b.run(`document.querySelectorAll("#resultsBox img, #lemmaGrid img").length`), 0);
     assert.deepEqual(b.errors, []);
