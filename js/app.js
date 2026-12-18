@@ -17,6 +17,7 @@
     done: () => icon(16, 2.25, '<polyline points="20 6 9 17 4 12"/>'),
     link: () => icon(13, 1.75, '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'),
     copy: () => icon(16, 1.75, '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+    trash: () => icon(16, 1.75, '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'),
     cross: () => icon(16, 1.75, '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'),
     check: () => icon(14, 2.5, '<polyline points="20 6 9 17 4 12"/>'),
     cut: () => icon(16, 2, '<line x1="12" y1="3" x2="12" y2="21"/>'),
@@ -207,7 +208,7 @@
     const card = el("div", { className: "lemma-card" + (guess ? " is-guessed" : "") });
     const open = el("button", { type: "button", className: "lemma-open", "aria-expanded": "false" }, el("span", { className: "lemma-khmer", lang: "km", textContent: t.text }));
     const rows = el("span", { className: "lemma-readings" });
-    for (const s of sys) rows.append(el("span", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: s.short }), el("span", { lang: "km-Latn", textContent: wrapped(s, t.out[s.id], t.text) })));
+    for (const s of sys) rows.append(el("span", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: s.short }), el("span", { lang: "km-Latn", textContent: wrapped(s, t.out[s.id]) })));
     if (inNames.has(i)) rows.append(el("span", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: "Name" }), el("span", { lang: "km-Latn", textContent: R.nameOf(t).text })));
     open.append(rows);
     card.append(open);
@@ -230,7 +231,8 @@
   function signNote(d) {
     const out = [];
     if (d.name) out.push(el("b", {}, d.name, ...(d.khmer ? [" · ", el("span", { lang: "km", textContent: d.khmer })] : [])));
-    out.push(el("span", { textContent: d.note }));
+    // *x* in a description is a letter or a word cited, in italics.
+    out.push(el("span", {}, ...d.note.split(/\*([^*]+)\*/u).map((x, k) => k % 2 ? el("i", { textContent: x }) : x)));
     return out;
   }
   // Signs are not lemmas: grayed out, without a frame, and explained when pointed at, focused, or tapped.
@@ -318,7 +320,9 @@
     openerOf(i).setAttribute("aria-expanded", "true");
     grid.append($("editorTemplate").content.cloneNode(true));
     $("editorKhmer").textContent = t.text;
-    $("editorStatus").textContent = SOURCE[t.source];
+    // Where the lemma starts and ends may be a correction even when its reading is a guess.
+    const how = fixes.words[t.text] === "" ? "Joined by you" : t.cut ? "Split by you" : "";
+    $("editorStatus").textContent = how ? how + (t.source === "rules" ? ", read by rule" : "") : SOURCE[t.source];
     const reading = $("editReading");
     reading.value = t.readings[0] || "";
     $("alternatives").hidden = t.readings.length < 2;
@@ -349,6 +353,8 @@
     const pieces = R.splitClusters(t.text), next = tokens[i + 1];
     $("splitBtn").disabled = pieces.length < 2;
     $("splitBtn").addEventListener("click", e => {
+      // Two pieces can be split in one place only.
+      if (pieces.length === 2) return change(f => split(f, t, pieces[0], pieces[1]));
       const open = $("splitPanel").hidden;
       $("splitPanel").hidden = !open;
       e.currentTarget.setAttribute("aria-expanded", open);
@@ -364,7 +370,8 @@
       $("splitRow").append(el("span", { lang: "km", textContent: p }));
     });
     $("joinBtn").disabled = !(next && next.type === "word");
-    $("joinBtn").addEventListener("click", () => change(f => join(f, t, next)));
+    // The lemma made by a join takes the place of the first of the two, and the editor stays on it.
+    $("joinBtn").addEventListener("click", () => change(f => join(f, t, next), () => { if (tokens[i]?.type === "word") openEditor(i); return null; }));
     $("closeEditorBtn").addEventListener("click", () => closeEditor());
     $("resetBtn").addEventListener("click", () => change(f => { delete f.words[t.text]; }));
     reading.addEventListener("input", preview);
@@ -383,7 +390,7 @@
   }
   function preview() {
     const r = R.normalize($("editReading").value.trim()), bad = !!r && !goodReading(r);
-    const out = r && !bad ? R.readWord(tokens[selected].text, r) : {};
+    const out = r && !bad ? R.readWord(tokens[selected].text, r) : r ? {} : tokens[selected].out;
     $("editReading").setAttribute("aria-invalid", bad);
     $("editError").hidden = !bad;
     // Saving a guess confirms it; saving what a dictionary already gives would change nothing.
@@ -467,7 +474,7 @@
     R.setCorrections(fixes);
     $("correctionsList").replaceChildren(...all.map(([kind, w], k) => {
       const what = kind === "splits" ? fixes.splits[w].join(" | ") : w;
-      const remove = el("button", { type: "button", className: "corr-remove", title: "Remove", "aria-label": `Remove the correction for ${w}` }, ICONS.cross());
+      const remove = el("button", { type: "button", className: "corr-remove", title: "Remove", "aria-label": `Remove the correction for ${w}` }, ICONS.trash());
       remove.addEventListener("click", () => change(f => { delete f[kind][w]; }, () => {
         const left = $("correctionsList").querySelectorAll("button");
         return left[Math.min(k, left.length - 1)] || $("correctionsDetails").querySelector("summary");

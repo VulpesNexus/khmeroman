@@ -889,7 +889,23 @@ button.systems-label { appearance: none; background: none; border: none; font-fa
 .field-input:focus-visible { outline: 2px solid var(--accent-km); outline-offset: 1px; }
 .field-input[aria-invalid="true"] { border-color: var(--accent-km); }
 .editor-edit { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
-.editor-edit .field-input { max-width: 520px; }
+.field-row { display: flex; align-items: stretch; gap: 8px; }
+.field-row .field-input { flex: 1; min-width: 0; }
+.field-row .btn { flex: none; }
+.btn-icon { width: 46px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.btn-icon[hidden] { display: none; }
+/* The editor never grows past the page: a long lemma and long readings wrap, as in the cards, and the buttons stay in their corner. */
+.lemma-editor { min-width: 0; max-width: 100%; }
+.editor-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+/* The badge follows the last letters of the lemma, on their line when it has the room. */
+.editor-khmer-title { display: block; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.editor-badge { display: inline-block; margin-left: 10px; vertical-align: middle; white-space: nowrap; }
+.editor-actions-top { flex-wrap: nowrap; gap: 2px; }
+.editor-actions-top .icon-btn { margin: 0; color: var(--ink); }
+.icon-btn:disabled { opacity: 0.35; cursor: default; background: none; border-color: transparent; }
+.icon-btn[aria-expanded="true"] { color: var(--ink); background: var(--selected-bg); border-color: var(--border-subtle); }
+.editor-fields { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.field-group { min-width: 0; }
 .field-help { font-size: 14px; color: var(--ink-muted); }
 .field-error { font-size: 14px; font-weight: 700; color: var(--ink); }
 .alternatives { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1041,8 +1057,7 @@ p, li, .legend-note span { text-wrap: pretty; }
 /* The keyboard on the screen: a small panel over the page, drawn from the cards and buttons. */
 .card-tools { display: inline-flex; align-items: center; gap: 2px; }
 .icon-btn[aria-pressed="true"] { color: var(--ink); background: var(--selected-bg); border-color: var(--border-subtle); }
-.kb-panel { position: fixed; z-index: 5; max-width: calc(100vw - 8px); overflow-x: auto; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 8px 12px 12px; background: var(--bg-surface); border: 1px solid var(--rule); border-radius: var(--radius-card); box-shadow: var(--shadow-btn-hover); font-family: var(--font-sans); }
-.kb-panel[style*="left"] { transform: none; }
+.kb-panel { position: fixed; z-index: 5; max-width: calc(100vw - 8px); overflow-x: auto; left: 0; top: 0; padding: 8px 12px 12px; background: var(--bg-surface); border: 1px solid var(--rule); border-radius: var(--radius-card); box-shadow: var(--shadow-btn-hover); font-family: var(--font-sans); }
 .kb-panel[hidden] { display: none; }
 .kb-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 6px; cursor: move; touch-action: none; user-select: none; }
 .kb-title { font-family: var(--font-serif); font-size: 17px; margin-right: auto; }

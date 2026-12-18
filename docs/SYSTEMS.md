@@ -44,7 +44,7 @@ The informal romanization of chats has no standard, so it is described in the pa
 
 Letters make lemmas, and every other sign stands alone, with an explanation. Three rules follow from that:
 
-- **A cluster** is a letter, at most two subscripts, a shifter, one vowel sign (two when one is ុ, typed for a shifter as in សុី), and at most two other signs, none twice. What is piled on a letter beyond that is shown as signs standing alone: the third subscript of ក្ខ្គ្ឃ leaves its ្ apart. A mark typed twice in a row counts once.
+- **A cluster** is a letter, at most two subscripts, a shifter, one vowel sign (two when one is ុ, typed for a shifter as in សុី), and at most two other signs, none twice. What is piled on a letter beyond that is shown as signs standing alone: the third subscript of ក្ខ្គ្ឃ leaves its ្ apart. A mark typed twice in a row counts once. Such a ុ is read as the shifter it stands for, ៊ on ស, ហ, and អ and ៉ on the consonants that take it, and as nothing on any other consonant.
 - **Letters that spell no known word** and have no vowel sign or stack to belong to are letters being listed, as in an alphabet or an acronym read out, and each is a lemma: កខគ is three. Where they do spell a word, it is the word: ធន, "wealth", inside ទធនប. A space keeps letters apart.
 - **An unknown word** is the run of unknown clusters written with a vowel sign or a stack, together with the one or two bare consonants that open, link, or close it. Three or more bare letters in a row are letters again.
 

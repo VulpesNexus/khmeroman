@@ -107,6 +107,10 @@ test("what is piled on a letter beyond a cluster of Khmer stands apart", () => {
   assert.equal(cut("ក់់់"), "ក់");
   for (const t of ["មះាះ", "កាំា", "ក៍ិ៍"]) assert.equal(R.romanize(t).length, 1, t);
   assert.equal(R.romanize("សុីលីកា").every(t => t.type === "word"), true);
+  // ុ typed for a shifter is read as the shifter, by the rules too.
+  assert.equal(R.respell("សុី"), R.respell("ស៊ី"));
+  assert.equal(R.respell("យុិ"), R.respell("យ៉ិ"));
+  assert.ok(R.romanize("ដយុិ")[0].out.ipa);
   assert.equal(line("᧡᧿", "ipa"), "1 koet 15 roc");
 });
 test("a subscript sign without its letter does not spoil the word", () => {

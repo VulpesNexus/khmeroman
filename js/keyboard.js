@@ -80,14 +80,10 @@
       });
       close.addEventListener("click", () => toggle(false));
       box.addEventListener("change", () => { physical = box.checked; save(physical); input.focus(); });
-      // Moved by its bar, and kept inside the window.
+      // Moved by its bar, and kept inside the window. Let go near an edge, a corner, or the middle, it snaps there
+      // and stays there when the window changes size. Its place is set in pixels from the start: a place given by
+      // a transform would jump at the first move.
       let grip = null;
-      const keep = () => {
-        const r = panel.getBoundingClientRect(), w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
-        panel.style.left = Math.max(4, Math.min(r.left, w - r.width - 4)) + "px";
-        panel.style.top = Math.max(4, Math.min(r.top, h - r.height - 4)) + "px";
-        panel.style.right = panel.style.bottom = "auto";
-      };
       bar.addEventListener("pointerdown", e => {
         if (e.target.closest("button, label")) return;
         const r = panel.getBoundingClientRect();
@@ -95,14 +91,39 @@
         bar.setPointerCapture(e.pointerId);
         e.preventDefault();
       });
-      bar.addEventListener("pointermove", e => { if (grip) { panel.style.left = e.clientX - grip.x + "px"; panel.style.top = e.clientY - grip.y + "px"; panel.style.right = panel.style.bottom = "auto"; keep(); } });
-      bar.addEventListener("pointerup", () => { grip = null; });
-      addEventListener("resize", () => { if (!panel.hidden && panel.style.left) keep(); });
+      bar.addEventListener("pointermove", e => { if (grip) { at = { x: e.clientX - grip.x, y: e.clientY - grip.y }; place(); } });
+      const drop = () => {
+        if (!grip) return;
+        grip = null;
+        const r = panel.getBoundingClientRect(), s = spots(r);
+        for (const axis of ["x", "y"]) {
+          const near = Object.entries(s[axis]).find(([, v]) => Math.abs(v - (axis === "x" ? r.left : r.top)) <= SNAP);
+          at[axis] = near ? near[0] : axis === "x" ? r.left : r.top;
+        }
+        place();
+      };
+      bar.addEventListener("pointerup", drop);
+      bar.addEventListener("pointercancel", drop);
+      addEventListener("resize", () => { if (!panel.hidden) place(); });
+    }
+    // Where the panel is: a number of pixels, or the name of a spot, for each direction.
+    const EDGE = 16, SNAP = 36;
+    let at = { x: "center", y: "end" };
+    function spots(r) {
+      const w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
+      return { x: { start: EDGE, center: (w - r.width) / 2, end: w - r.width - EDGE }, y: { start: EDGE, center: (h - r.height) / 2, end: h - r.height - EDGE } };
+    }
+    function place() {
+      const r = panel.getBoundingClientRect(), s = spots(r);
+      const put = (axis, size) => Math.round(Math.max(4, Math.min(typeof at[axis] === "string" ? s[axis][at[axis]] : at[axis], size - 4)));
+      panel.style.left = put("x", document.documentElement.clientWidth - r.width) + "px";
+      panel.style.top = put("y", document.documentElement.clientHeight - r.height) + "px";
     }
     function toggle(open = !panel || panel.hidden) {
       if (!panel) build();
       panel.hidden = !open;
       button.setAttribute("aria-pressed", open);
+      if (open) place();
       if (open) input.focus(); else show(sticky = 0);
     }
     button.addEventListener("click", () => toggle());

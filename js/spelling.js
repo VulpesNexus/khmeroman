@@ -31,11 +31,18 @@
       .replace(/([\u17B6-\u17D1\u17DD])\1+/gu, "$1");
   }
 
+  // Under a vowel written above the line, both shifters are drawn like ុ, and are often typed as ុ: សុី for ស៊ី, បុិ for ប៉ិ.
+  // The shifter meant is the one the consonant can take; on any other consonant the ុ changes nothing.
+  function untangle(word) {
+    return word.replace(new RegExp(`([${C}])([៉៊]?)((?:${J}[${C}])*)(?:ុ([ាិីឹឺើែៃ])|([ាិីឹឺើែៃ])ុ)`, "gu"), (m, c, shift, subs, v1, v2) =>
+      c + (shift || ("សហអ".includes(c) ? "៊" : "បងញនមយរលវ".includes(c) ? "៉" : "")) + subs + (v1 || v2));
+  }
+
   function parse(word) {
     const out = [];
     let end = 0;
     // The shifter may come after the subscripts in normalized text, so move it back for matching.
-    const w = normalize(word).replace(new RegExp(`((?:${J}[${C}])+)([៉៊])`, "gu"), "$2$1");
+    const w = normalize(untangle(normalize(word))).replace(new RegExp(`((?:${J}[${C}])+)([៉៊])`, "gu"), "$2$1");
     for (const m of w.matchAll(RE_CLUSTER)) {
       if (m.index !== end) return null;
       end += m[0].length;

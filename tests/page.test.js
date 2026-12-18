@@ -2,7 +2,8 @@ const { test } = require("node:test"), assert = require("node:assert/strict");
 const { open, available } = require("./browser.js");
 const L = `[...document.querySelectorAll("#lemmaGrid .lemma-khmer")].map(x => x.textContent)`;
 const text = id => `document.getElementById("${id}").textContent`;
-const pick = k => `document.querySelectorAll(".lemma-open")[${k}].click()`;
+// Opens the editor of a lemma, unless it is open already: a second click would close it.
+const pick = k => `(c => c.closest(".lemma-card").matches(".is-selected") || c.click())(document.querySelectorAll(".lemma-open")[${k}])`;
 const cut = k => `document.querySelectorAll("#splitRow button")[${k}].click()`;
 const join = `document.getElementById("joinBtn").click()`;
 const saved = `JSON.parse(localStorage.getItem("khmeroman.corrections"))`;
@@ -154,8 +155,14 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.match(await b.run(`[...document.querySelectorAll(".lemma-mark")].at(-1).querySelector(".tip").textContent`), /Srak/);
     await b.type("ខ្មែរកខគ");
     await b.run(`document.querySelector(".lemma-open").click()`);
-    await b.run(`[...document.querySelectorAll("#lemmaGrid button")].find(n => /^Join/.test(n.textContent)).click()`); await new Promise(r => setTimeout(r, 300));
+    await b.run(join); await new Promise(r => setTimeout(r, 300));
     assert.deepEqual(await b.run(`[...document.querySelectorAll(".lemma-khmer")].map(n => n.textContent)`), ["ខ្មែរក", "ខ", "គ"]);
+    // The editor stays, on the lemma just made, and says whose doing it is. A lemma of two pieces splits at once.
+    assert.deepEqual(await b.run(`[document.getElementById("editorKhmer").textContent, document.getElementById("editorStatus").textContent]`), ["ខ្មែរក", "Joined by you, read by rule"]);
+    assert.ok(await b.run(`document.getElementById("lemmaEditor").getBoundingClientRect().right <= document.documentElement.clientWidth`));
+    await b.type("ភាសា");
+    await b.run(`${pick(0)}; document.getElementById("splitBtn").click()`); await new Promise(r => setTimeout(r, 300));
+    assert.deepEqual(await b.run(L), ["ភា", "សា"]);
     // The keyboard on the screen types at the cursor, and the physical keys only when asked.
     await b.type("");
     await b.run(`document.getElementById("keyboardBtn").click()`);

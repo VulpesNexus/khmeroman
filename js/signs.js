@@ -5,7 +5,7 @@
 (function (root) {
   "use strict";
   const ATTACHED = "It belongs on a consonant.";
-  // sign: [name, name in Khmer, description, what it becomes in running text]
+  // sign: [name, name in Khmer, description, what it becomes in running text]. In a description, *x* is set in italics.
   const SIGNS = {
     "។": ["Khan", "ខណ្ឌ", "The Khmer period. It ends a sentence.", "."],
     "៕": ["Bariyoosan", "បរិយោសាន", "It ends a chapter or a whole text.", "."],
@@ -21,7 +21,7 @@
     "៉": ["Muusekatoan", "មូសិកទន្ត", "“Mouse teeth.” It moves a consonant of the second series to the first. " + ATTACHED],
     "៊": ["Treisap", "ត្រីស័ព្ទ", "It moves a consonant of the first series to the second. " + ATTACHED],
     "់": ["Bantak", "បន្តក់", "It shortens the vowel before it. " + ATTACHED],
-    "៌": ["Robat", "របាទ", "The trace of an r in words from Sanskrit, now mostly silent. " + ATTACHED],
+    "៌": ["Robat", "របាទ", "The trace of an *r* in words from Sanskrit, now mostly silent. " + ATTACHED],
     "៍": ["Toandakhiat", "ទណ្ឌឃាដ", "It marks a letter as silent. " + ATTACHED],
     "៎": ["Kakabat", "កាកបាទ", "“Crow’s foot.” It marks the rising tone of an exclamation. " + ATTACHED],
     "៏": ["Ahsda", "អស្តា", "“Number eight.” It keeps the vowel of a consonant that would close a syllable. " + ATTACHED],
@@ -30,8 +30,8 @@
     "្": ["Coeng", "ជើង", "“Foot.” It puts the next consonant below the line, so it is never seen by itself."],
     "៓": ["Bathamasat", "បឋមាសាឍ", "Meant for dates of the lunar calendar, and replaced by the lunar date symbols."],
     "៝": ["Atthacan", "អឌ្ឍចន្ទ", "“Half moon.” Mostly obsolete. It keeps the vowel of a final consonant. " + ATTACHED],
-    "ំ": ["Nikahit", "និគ្គហិត", "It adds a final m. " + ATTACHED],
-    "ះ": ["Reahmuk", "រះមុខ", "“Shining face.” It adds a final h. " + ATTACHED],
+    "ំ": ["Nikahit", "និគ្គហិត", "It adds a final *m*. " + ATTACHED],
+    "ះ": ["Reahmuk", "រះមុខ", "“Shining face.” It adds a final *h*. " + ATTACHED],
     "ៈ": ["Yukaleakpintu", "យុគលពិន្ទុ", "“Pair of dots.” It gives a short vowel, cut off at the end. " + ATTACHED],
     "᧠": ["Pathamasat", "បឋមាសាឍ", "Lunar calendar: the first of two eighth months.", "pathamasat"],
     "᧰": ["Tuteyasat", "ទុតិយាសាឍ", "Lunar calendar: the second of two eighth months.", "tuteyasat"]
@@ -50,8 +50,9 @@
     const c = text.codePointAt(0);
     if (c > 0x19E0 && c < 0x19F0) return { name: `${c - 0x19E0} koet`, khmer: "កើត", note: `Lunar calendar: day ${c - 0x19E0} of the waxing moon.` };
     if (c > 0x19F0 && c < 0x1A00) return { name: `${c - 0x19F0} roc`, khmer: "រោច", note: `Lunar calendar: day ${c - 0x19F0} of the waning moon.` };
-    if (/^[\u17F0-\u17F9]+$/u.test(text)) return { name: "Lek attak", khmer: "លេខអត្តៈ", note: "Digits of atta, a way of telling fortunes by numbers. They are not used for counting." };
-    if (/^[\u17E0-\u17E9]+$/u.test(text)) return { name: "Number", khmer: "", note: "Its digits are converted." };
+    const one = text.length === 1;
+    if (/^[\u17F0-\u17F9]+$/u.test(text)) return { name: "Lek attak", khmer: "លេខអត្តៈ", note: (one ? "A digit" : "Digits") + " of *atta*, a way of telling fortunes by numbers, not used for counting. " + (one ? "It is converted like any digit." : "They are converted like any number.") };
+    if (/^[\u17E0-\u17E9]+$/u.test(text)) return { name: one ? "Digit" : "Number", khmer: "លេខ", note: one ? "It is converted." : "Its digits are converted." };
     if (/[\p{L}\p{N}]/u.test(text)) return { name: "", khmer: "", note: "Not Khmer. It is left as it is." };
     return { name: "", khmer: "", note: "Punctuation. It is left as it is." };
   }
