@@ -7,7 +7,7 @@ The page is released by every push to *main*. A version number moves when the pa
 - The offer to convert legacy text says "a legacy (pre-Unicode) font", and its button is an icon with its purpose in the tooltip, like the other buttons.
 - *Your corrections* is now *Corrections*.
 - A sign under the pointer takes the accent color, where it had a tinted square behind it.
-- The version and a link to this file stand in the footer.
+- The version and a link to this file stand in the footer, beside the license; the link to the repository stays in *About*.
 
 ## 1.1 — 2026-12-19
 

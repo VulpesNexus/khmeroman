@@ -107,7 +107,7 @@ function chuonNath() {
     const r = rs.map(x => x === w ? "=" : ipa(x) === ipa(S.respell(w)) ? "*" : x).filter((x, i, all) => all.indexOf(x) === i).join("|");
     return count.has(w) ? `${w}\t${r}\t${count.get(w)}` : r ? `${w}\t${r}` : w;
   });
-  emit("chuon-nath.js", { id: "chuon-nath", rank: 4, name: "Chuon Nath dictionary (Buddhist Institute, Khmer Dictionary v2.0, 2009)", license: "LGPL 2.1", url: "https://sourceforge.net/projects/khmer/files/Electronic%20Choun%20Nat%20Dic/Electro-Choun-Nat-Dic-V2.0/" }, lines);
+  emit("chuon-nath.js", { id: "chuon-nath", rank: 4, name: "Chuon Nath v2 (Buddhist Institute, 2009)", license: "LGPL 2.1", url: "https://sourceforge.net/projects/khmer/files/Electronic%20Choun%20Nat%20Dic/Electro-Choun-Nat-Dic-V2.0/" }, lines);
 }
 // How often words are used, counted over running text: it helps choose between two ways of breaking a line into
 // words. Only the counts of words another dictionary has are kept: the lists also hold compounds and names, and
