@@ -17,6 +17,7 @@
   --border-check: #dddddd;
   --lemma-sep: rgba(102, 102, 102, 0.35);
   --accent-km: #032ea1;
+  --mark-lit: #032ea1;
   --accent-km-ink: #ffffff;
   --shadow-btn: 0 2px 5px #dddddd;
   --shadow-btn-hover: 0 3px 8px #cccccc;
@@ -46,6 +47,7 @@
   --border-check: #45424b;
   --lemma-sep: rgba(210, 206, 218, 0.28);
   --accent-km: #e00025;
+  --mark-lit: #ff6b7d;
   --accent-km-ink: #ffffff;
   --shadow-btn: 0 2px 6px rgba(0, 0, 0, 0.45);
   --shadow-btn-hover: 0 3px 10px rgba(0, 0, 0, 0.65);
@@ -879,7 +881,7 @@ button.systems-label { appearance: none; background: none; border: none; font-fa
 .lemma-card { max-width: 100%; }
 .lemma-card.is-lit { border-color: var(--accent-km); }
 /* Every sign answers the pointer alike, whether or not it has a reading in the rows above. */
-.lemma-mark:hover, .lemma-mark:focus, .lemma-mark.is-lit { background: var(--lit); color: var(--ink); }
+.lemma-mark:hover, .lemma-mark:focus, .lemma-mark.is-lit { color: var(--mark-lit); }
 .lemma-reading-line > :last-child { overflow-wrap: anywhere; }
 
 .lemma-editor { flex: 1 0 100%; margin-top: 0; }
@@ -1059,6 +1061,7 @@ p, li, .legend-note span { text-wrap: pretty; }
 /* The offer to convert text typed with a legacy font: one quiet line under the text, drawn from the hints and buttons. */
 .legacy-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle); font-family: var(--font-sans); font-size: 14px; color: var(--ink-muted); }
 .legacy-note[hidden] { display: none; }
+.legacy-note .legacy-go { color: var(--ink); border-color: var(--rule); margin: 0; }
 .legacy-pick { display: inline-flex; align-items: center; gap: 6px; }
 .legacy-select { font: inherit; color: var(--ink); background: var(--bg-surface); border: 1px solid var(--rule); border-radius: var(--radius-btn); padding: 5px 8px; max-width: 100%; }
 .legacy-preview { flex-basis: 100%; overflow-wrap: anywhere; }

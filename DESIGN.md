@@ -2,7 +2,7 @@
 
 A working tool: paste Khmer, compare the systems, copy one. The layout, type, colors, and components come from a design direction generated with Juice on 2026-12-18, chosen as the look of the page. New parts are drawn from it, not added to it.
 
-- **Order:** one column of 960 px: the text, the transcription with the systems to show under it, the breakdown, then two folded sections and the credits. *Your corrections* and *About* start folded.
+- **Order:** one column of 960 px: the text, the transcription with the systems to show under it, the breakdown, then two folded sections and the credits. *Corrections* and *About* start folded.
 - **Wordmark:** *Khmeroman* in the style of Khmer shop signs (*aksar muol*), drawn from letters of the font Moul that already read as Latin: ៣ is *m*, ០ *o*, ១ *a* and, mirrored, *e*, and the head of រ *r*. *K*, *h*, and *n* are assembled from the strokes of ៣ and រ. It is an outline in the page, so no font is loaded for it. Its letters are spaced by eye, from a spacing drawn by hand: *K* sits close to *h*, and *o*, *m*, *a*, and *n* are pulled in. The icon is its *K* and *r* in white on a simplified flag of Cambodia: red (#e00025) between two blue bands (#032ea1), in the flag's colors and 1:2:1 proportions. It ships as *icon.svg*, and as *favicon.ico*, *icon-192.png*, and *apple-touch-icon.png* for browsers that do not read an SVG icon, such as in-app ones.
 - **Khmer name:** ខ្មែរ៉ូម៉ាំង, from ខ្មែរ and រ៉ូម៉ាំង at their shared រ, as in Latin. It is given in *About* only. It is a coinage and has not been checked by a native speaker.
 - **Edges:** what stands below the panels, from the cards of the breakdown to the folded sections, starts at the left edge of the frame inside the panel. Rules and panels keep the outer edge, and the credits are centered.
@@ -25,6 +25,13 @@ A working tool: paste Khmer, compare the systems, copy one. The layout, type, co
 - **Doubt is visible:** a dotted underline marks a reading guessed by rule, with a legend and a hidden label for screen readers.
 - **Editor:** it opens under the row of the selected lemma, so it never covers it. One field, the Khmer respelling, drives all five systems, with *Save reading* beside it, a diskette, and *Remove correction*, a trash can, when there is one; field and buttons span the frame. *Split lemma*, *Join with next*, and *Close* are icons in its corner, named in tooltips, and they stay there: a long lemma wraps beside them, as long readings wrap in their columns, the same way as in the cards and with nothing hidden. A lemma of two pieces splits at once, since there is one place only. A join leaves the editor open on the lemma it made. The badge says *Joined by you* or *Split by you* when the limits of the lemma are a correction, even if its reading is a guess.
 - **Corrections:** lemma, former reading struck out, new reading, and a small trash can: a cross closes or clears, and this removes. A join or split replaces the ones it grew out of, and a join the dictionaries give anyway is not kept.
+
+## Asked for on 2026-12-20
+
+- The button of the legacy notice is an icon button, as the others are, with *Replace with Khmer script* as its tooltip.
+- *Corrections*, not *Your corrections*: the list need not be one's own.
+- A sign under the pointer, or lit from the rows above, takes a color instead of a tinted square, whose shape sat awkwardly around tall or low signs: the flag blue in the light theme, and a lighter red (#ff6b7d) in the dark one, since the flag red is too dim for a glyph of that size on the dark surface.
+- The footer gives the version and links to *CHANGELOG.md*; a test keeps the two in step.
 
 ## Checked on
 

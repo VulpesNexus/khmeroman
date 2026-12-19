@@ -42,6 +42,7 @@ The built-in copy of Wiktionary is refreshed every month. *Look for new and upda
 - [The five systems](docs/SYSTEMS.md) and where they depart from their sources
 - [Data](docs/DATA.md): sources, licenses, accuracy, and how to rebuild it
 - [Design](DESIGN.md)
+- [Changelog](CHANGELOG.md)
 
 ## License
 

@@ -166,3 +166,8 @@ test("a long text stays fast", () => {
   const t = Date.now(); R.romanize("ព្រះរាជាណាចក្រកម្ពុជាជាប្រទេសមួយនៅអាស៊ីអាគ្នេយ៍ ".repeat(400));
   assert.ok(Date.now() - t < 3000, `${Date.now() - t} ms`);
 });
+
+test("the footer gives the version the changelog opens with", () => {
+  const root = path.join(__dirname, ".."), read = f => fs.readFileSync(path.join(root, f), "utf8");
+  assert.equal(read("index.html").match(/<span id="version">([^<]+)<\/span>/)[1], read("CHANGELOG.md").match(/^## (\S+)/m)[1]);
+});

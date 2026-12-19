@@ -134,7 +134,7 @@
   function showLegacy() {
     const text = input.value, found = L && L.looksLegacy(text) ? L.detect(text.slice(0, 1500), knownShare).filter(d => d.score > 0) : [];
     const hide = !found.length || found[0].score < 0.12;
-    if (hide !== note.hidden) { note.hidden = hide; $("legacyLive").textContent = hide ? "" : "This looks like Khmer typed with an old font. A conversion is offered under the text."; }
+    if (hide !== note.hidden) { note.hidden = hide; $("legacyLive").textContent = hide ? "" : "This looks like Khmer typed with a legacy font. A conversion is offered under the text."; }
     if (hide) { chosen = offered = previewed = ""; return; }
     const ids = found.map(d => d.id).join(" ");
     if (ids !== offered) {

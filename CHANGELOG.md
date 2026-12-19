@@ -1,0 +1,22 @@
+# Changelog
+
+The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
+
+## 1.2 — 2026-12-20
+
+- The offer to convert legacy text says "a legacy (pre-Unicode) font", and its button is an icon with its purpose in the tooltip, like the other buttons.
+- *Your corrections* is now *Corrections*.
+- A sign under the pointer takes the accent color, where it had a tinted square behind it.
+- The version and a link to this file stand in the footer.
+
+## 1.1 — 2026-12-19
+
+- Text typed with a legacy (pre-Unicode) Khmer font is noticed: the page names the layout, previews the Khmer, and replaces the text on request. Undo brings the text back, and web and mail addresses are left as they are.
+- The Chuon Nath dictionary now comes from the Buddhist Institute's *Khmer Dictionary v2.0*, with its own respellings as readings for 4,190 words.
+- Word breaks are weighed by how often words are used in running text: 96.9 % on the khPOS open test, from 96.7 %.
+- ឡ typed as ទ with a subscript ប is read as ឡ.
+- *About* ends with a list of relevant projects.
+
+## 1.0 — 2026-12-18
+
+- First release: Khmer text in five systems at once (Wiktionary's, IPA, UNGEGN, the Geographic Department's, and ALA-LC), a breakdown word by word and sign by sign, corrections kept in the browser, usual spellings of personal names, an optional look-up in Wiktionary, and a Khmer keyboard on the screen.
