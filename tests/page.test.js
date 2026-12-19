@@ -7,18 +7,23 @@ const pick = k => `(c => c.closest(".lemma-card").matches(".is-selected") || c.c
 const cut = k => `document.querySelectorAll("#splitRow button")[${k}].click()`;
 const join = `document.getElementById("joinBtn").click()`;
 const saved = `JSON.parse(localStorage.getItem("khmeroman.corrections"))`;
-const first = `document.querySelector(".result-text").textContent`;
+// The line of Wiktionary's system, the fourth of the five.
+const first = `document.querySelectorAll(".result-text")[3].textContent`;
 test("the page, opened from disk", { skip: !available && "no Edge or Chrome found", timeout: 120000 }, async () => {
   const b = await open({ width: 390, height: 844, mobile: true });
   try {
     assert.equal(await b.run(`document.querySelectorAll("details[open]").length`), 0);
+    // The question mark beside the systems opens About at what it says of them.
+    await b.run(`document.getElementById("systemsHelp").click()`);
+    assert.equal(await b.run(`document.getElementById("aboutDetails").open && document.activeElement.id`), "aboutSystems");
+    await b.run(`document.getElementById("aboutDetails").open = false; scrollTo(0, 0)`);
     assert.equal(await b.run(`document.querySelectorAll(".examples button").length`), 3);
     await b.type("ខ្ញុំ");
     assert.equal(await b.run(text("status")), "1 lemma");
     await b.type("កម្ពុជា");
     assert.deepEqual(await b.run(L), ["កម្ពុជា"]);
     assert.equal(await b.run(`document.querySelectorAll(".result-row").length`), 5);
-    assert.equal(await b.run(`document.querySelectorAll(".result-text")[1].textContent`), "/kam.pu.ciə/");
+    assert.equal(await b.run(`document.querySelectorAll(".result-text")[4].textContent`), "/kam.pu.ciə/");
 
     assert.equal(await b.run(`document.querySelectorAll(".result-row a").length`), 0);
     assert.equal(await b.run(`document.querySelector(".lemma-card .article-link").href`), "https://en.wiktionary.org/wiki/" + encodeURIComponent("កម្ពុជា") + "#Khmer");
@@ -132,7 +137,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
 
     // The marks between lemmas are not text: selecting a row and copying it give the same line.
     assert.equal(await b.run(first), "kaapuciə phiəsaa");
-    assert.equal(await b.run(`(() => { const s = getSelection(); s.selectAllChildren(document.querySelector(".result-text")); return s.toString(); })()`), "kaapuciə phiəsaa");
+    assert.equal(await b.run(`(() => { const s = getSelection(); s.selectAllChildren(document.querySelectorAll(".result-text")[3]); return s.toString(); })()`), "kaapuciə phiəsaa");
 
     await b.run(`(async () => { const d = new DataTransfer(); d.items.add(new File([JSON.stringify({ words: { "ទំាង": "ទាំង", "ខ្មែរ": "hello", x: "ក" } })], "c.json")); const i = document.getElementById("importFile"); i.files = d.files; i.dispatchEvent(new Event("change")); await new Promise(r => setTimeout(r, 300)); })()`);
     assert.equal(await b.run(text("correctionsMessage")), "1 correction imported. 2 entries were not valid and left out.");

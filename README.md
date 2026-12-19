@@ -6,7 +6,7 @@
 
 ![Khmeroman transcribing a sentence in five systems](docs/preview.png)
 
-A web page that transcribes Khmer text in five systems at once: four romanizations, which are Wiktionary's, UNGEGN, the Geographic Department of Cambodia's, and ALA-LC, and the International Phonetic Alphabet. It adds the usual spelling of personal names, and the English meaning of each lemma that the English Wiktionary has, with a link to its article. It runs entirely in the browser and works offline.
+A web page that transcribes Khmer text in five systems at once: four romanizations, which are UNGEGN, the Geographic Department of Cambodia's, ALA-LC, and Wiktionary's, and the International Phonetic Alphabet. It adds the usual spelling of personal names, and the English meaning of each lemma that the English Wiktionary has, with a link to its article. It runs entirely in the browser and works offline.
 
 ## Use
 

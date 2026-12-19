@@ -84,10 +84,8 @@
       <div class="card-header"><h2 class="card-label">Transcription</h2></div>
       <div class="results-box" id="resultsBox"><div class="results-empty">Loading the dictionaries…</div></div>
       <div class="systems-bar" role="group" aria-label="Systems to show">
-        <button type="button" class="systems-label" id="systemsToggle" aria-expanded="true" aria-controls="systems">
-          Systems
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
+        <span class="systems-label">Systems</span>
+        <button type="button" class="icon-btn systems-help" id="systemsHelp" title="About the systems" aria-label="About the systems"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
         <div id="systems" class="systems-list"></div>
       </div>
     </div>
@@ -152,7 +150,7 @@
             <p>The meanings are the English Wiktionary’s, from a copy kept in the page. Following a link to an article opens wiktionary.org.</p>
           </div>
           <div class="how-block">
-            <h3>The Five Systems</h3>
+            <h3 id="aboutSystems" tabindex="-1">The Five Systems</h3>
             <p>No system leads the way Hepburn does for Japanese. Official maps follow the Geographic Department, the United Nations follows UNGEGN, libraries follow ALA-LC, and everyday writing follows none of them.</p>
             <ul class="how-list" id="systemNotes"></ul>
           </div>

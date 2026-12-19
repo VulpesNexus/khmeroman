@@ -102,10 +102,12 @@
     box.addEventListener("change", () => { showNames = box.checked; store.set("names", showNames); render(); });
     $("systems").append(el("label", { className: "sys-check" }, box, el("span", { className: "check-box", "aria-hidden": "true" }, ICONS.check()), "Names"));
   }
-  $("systemsToggle").addEventListener("click", e => {
-    const open = e.currentTarget.getAttribute("aria-expanded") !== "true";
-    e.currentTarget.setAttribute("aria-expanded", open);
-    $("systems").hidden = !open;
+  // The question mark opens About at what it says of the systems.
+  $("systemsHelp").addEventListener("click", () => {
+    $("aboutDetails").open = true;
+    const h = $("aboutSystems");
+    h.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    h.focus({ preventScroll: true });
   });
   const out = (href, textContent) => el("a", { href, target: "_blank", rel: "noopener", textContent });
   const source = (links, note) => $("sources").append(el("li", {}, ...links, el("span", { className: "source-note", textContent: note })));

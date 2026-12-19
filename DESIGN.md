@@ -29,6 +29,8 @@ A working tool: paste Khmer, compare the systems, copy one. The layout, type, co
 ## Asked for on 2026-12-20
 
 - The button of the legacy notice is an icon button, as the others are, with *Replace with Khmer script* as its tooltip.
+- The systems are listed with UNGEGN first, as the one most people expect, then the Geographic Department's and ALA-LC; Wiktionary's, a community's system, and IPA come last. The order is that of `SYSTEMS` in *js/engine.js*, which the lines, the ticks, the cards, and *About* all follow.
+- The row of systems does not fold: folding it gained no room. In place of the arrow, a circled question mark opens *About* and goes to *The Five Systems*.
 - *Corrections*, not *Your corrections*: the list need not be one's own.
 - A sign under the pointer, or lit from the rows above, takes a color instead of a tinted square, whose shape sat awkwardly around tall or low signs: the flag blue in the light theme, and a lighter red (#ff6b7d) in the dark one, since the flag red is too dim for a glyph of that size on the dark surface.
 - The footer gives the version and links to *CHANGELOG.md*; a test keeps the two in step.
@@ -44,5 +46,4 @@ A working tool: paste Khmer, compare the systems, copy one. The layout, type, co
 - The *KM* badge is gone: it read as a language setting.
 - The two lightest text colors are darkened to reach a contrast of 4.5:1.
 - The editor shows the five results instead of five free fields, since they all derive from one reading.
-- *Systems* folds its list, which its arrow implies.
 - The text box starts empty, with three examples.

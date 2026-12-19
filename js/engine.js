@@ -7,11 +7,11 @@
   const P = root.KhmerPhonetic, S = root.KhmerSpelling, G = root.KhmerSigns;
   const WIKI = "https://en.wikipedia.org/wiki/Romanization_of_Khmer";
   const SYSTEMS = [
-    { id: "wiktionary", name: "Wiktionary", short: "Wikt", url: "https://en.wiktionary.org/wiki/Wiktionary:Khmer_romanization" },
-    { id: "ipa", name: "IPA", short: "IPA", url: "https://en.wikipedia.org/wiki/International_Phonetic_Alphabet", wrap: "/" },
     { id: "ungegn", name: "UNGEGN", short: "UN", url: WIKI + "#UNGEGN" },
     { id: "geographic", name: "Geographic Department", short: "Geo", url: WIKI + "#Geographic_Department" },
-    { id: "alalc", name: "ALA-LC", short: "ALA", url: WIKI + "#ALA-LC_Romanization_Tables" }
+    { id: "alalc", name: "ALA-LC", short: "ALA", url: WIKI + "#ALA-LC_Romanization_Tables" },
+    { id: "wiktionary", name: "Wiktionary", short: "Wikt", url: "https://en.wiktionary.org/wiki/Wiktionary:Khmer_romanization" },
+    { id: "ipa", name: "IPA", short: "IPA", url: "https://en.wikipedia.org/wiki/International_Phonetic_Alphabet", wrap: "/" }
   ];
   const UNSEEN = 0.2;          // count given to a dictionary word no frequency is known for
   const UNKNOWN_CLUSTER = 16;  // cost of a written cluster no dictionary word covers

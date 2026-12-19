@@ -1,13 +1,5 @@
 # The five systems
 
-## Wiktionary and IPA
-
-*js/phonetic.js* is a port of [Module:km-pron](https://en.wiktionary.org/wiki/Module:km-pron). It reads a *respelling*: Khmer letters written as the word sounds, such as សៈ-ម៉ុទ for សមុទ្រ. On 2026-12-18 it gave the same output as the live module, run locally in Lua, for all 9,563 Khmer headwords tried, in both systems (1,540 of those spellings cannot be read without a respelling, and both agree on which).
-
-It also did for all 9,933 respellings taken from Wiktionary's entries. A few spellings the module has no rule for, such as ៀះ, are rewritten in *js/engine.js* before they reach it.
-
-Twelve of the 195 expectations in Wiktionary's own test page differ from the live module, for example *phseing* against *phseeng* for ផ្សេង. The port follows the module.
-
 ## UNGEGN, Geographic Department, and ALA-LC
 
 *js/spelling.js* writes all three from the spelling. The reading, when one is known, decides which unwritten vowels are pronounced and, for the first two, the series of each syllable.
@@ -31,6 +23,14 @@ Choices where the sources leave room:
 The Geographic Department system (1995, modified 1997) is UNGEGN's consonants with vowels written without accents. Its values come from the same UNGEGN report and from the table in Wikipedia's [Romanization of Khmer](https://en.wikipedia.org/wiki/Romanization_of_Khmer). It is the nearest published system to what Google Translate shows.
 
 Three habits of the official spellings are in neither table. They were found by comparing with the place names of the [Cambodia gazetteer](https://github.com/Manethpak/cambo-gazetteer), and are followed in this system only: letters that are not read at the end of a word are left out (ពោធិ៍ *pou*, សាន្ត *san*, ជាតិ *cheat*), a short vowel of the second series is written as it sounds (រត្ន *roat*), and ័យ is *ey* in the second series (ជ័យ *chey*).
+
+## Wiktionary and IPA
+
+*js/phonetic.js* is a port of [Module:km-pron](https://en.wiktionary.org/wiki/Module:km-pron). It reads a *respelling*: Khmer letters written as the word sounds, such as សៈ-ម៉ុទ for សមុទ្រ. On 2026-12-18 it gave the same output as the live module, run locally in Lua, for all 9,563 Khmer headwords tried, in both systems (1,540 of those spellings cannot be read without a respelling, and both agree on which).
+
+It also did for all 9,933 respellings taken from Wiktionary's entries. A few spellings the module has no rule for, such as ៀះ, are rewritten in *js/engine.js* before they reach it.
+
+Twelve of the 195 expectations in Wiktionary's own test page differ from the live module, for example *phseing* against *phseeng* for ផ្សេង. The port follows the module.
 
 ## Google Translate
 

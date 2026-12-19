@@ -5,6 +5,8 @@ The page is released by every push to *main*. A version number moves when the pa
 ## 1.2 — 2026-12-20
 
 - The offer to convert legacy text says "a legacy (pre-Unicode) font", and its button is an icon with its purpose in the tooltip, like the other buttons.
+- The systems come in a new order, everywhere they are listed: UNGEGN, the Geographic Department's, ALA-LC, Wiktionary's, then IPA.
+- The list of systems under the lines no longer folds; a question mark beside it opens *About* at the systems.
 - *Your corrections* is now *Corrections*.
 - A sign under the pointer takes the accent color, where it had a tinted square behind it.
 - The version and a link to this file stand in the footer, beside the license; the link to the repository stays in *About*.

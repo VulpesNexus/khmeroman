@@ -857,9 +857,9 @@ details.folded-section[open] .summary-chevron {
 .khmer-input:focus-visible { outline: none; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
-button.systems-label { appearance: none; background: none; border: none; font-family: inherit; min-height: 36px; cursor: pointer; border-radius: var(--radius-btn); }
-.systems-label svg { transition: transform 0.2s ease; transform: rotate(-90deg); }
-.systems-label[aria-expanded="true"] svg { transform: none; }
+.systems-bar .systems-help { width: 30px; height: 30px; margin: 0 4px 0 -6px; color: var(--ink-muted); }
+#aboutSystems { scroll-margin-top: 16px; }
+#aboutSystems:focus { outline: none; }
 .systems-list { display: contents; }
 
 /* Gaps between words; a wider gap with a thin line between lemmas. Neither is in the text, so neither is copied. */
@@ -1089,7 +1089,8 @@ p, li, .legend-note span { text-wrap: pretty; }
 
 @media (max-width: 720px) {
   .correction-row { grid-template-columns: 1fr 1fr auto; }
-  .btn-sm, .sys-check, button.systems-label { min-height: 44px; }
+  .btn-sm, .sys-check { min-height: 44px; }
+  .systems-bar .systems-help { width: 44px; height: 44px; margin: 0 0 0 -10px; }
   .corr-remove { width: 44px; height: 44px; }
   .article-link { min-height: 32px; }
   .split-row .btn { min-width: 44px; }
