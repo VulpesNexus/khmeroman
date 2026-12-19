@@ -191,7 +191,17 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.equal(await b.run(`document.getElementById("khmerInput").value`), "អក្សរបញ្ចូល (លីម៉ូន) ខ្ញុំចង់ទៅផ្សារ");
     assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), true);
     assert.ok(await b.run(`document.querySelectorAll(".lemma-card").length`) > 3);
-    for (const t of ["Hello world, this is English.", "km/h and e-mail", "ភាសាខ្មែរ"]) { await b.type(t); assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), true, t); }
+    // The browser's own undo brings the typed text back.
+    await b.run(`document.getElementById("khmerInput").focus(); document.execCommand("undo")`); await new Promise(r => setTimeout(r, 300));
+    assert.equal(await b.run(`document.getElementById("khmerInput").value`), "GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar");
+    // A layout chosen by hand stays chosen while the text goes on, and an address in the text is left as it is.
+    await b.run(`(() => { const s = document.getElementById("legacyLayout"); s.value = "abc"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    await b.type("GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar https://example.com/a?b=1");
+    assert.equal(await b.run(`document.getElementById("legacyLayout").value`), "abc");
+    await b.run(`(() => { const s = document.getElementById("legacyLayout"); s.value = "limon"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    await b.run(`document.getElementById("legacyConvert").click()`); await new Promise(r => setTimeout(r, 300));
+    assert.equal(await b.run(`document.getElementById("khmerInput").value`), "អក្សរបញ្ចូល (លីម៉ូន) ខ្ញុំចង់ទៅផ្សារ https://example.com/a?b=1");
+    for (const t of ["Hello world, this is English.", "km/h and e-mail", "ភាសាខ្មែរ", "C’est l’été.", "Total: ¥1,200 (¥100 × 12)", "user123"]) { await b.type(t); assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), true, t); }
     await b.type("<img src=x onerror=alert(1)>ខ្មែរ");
     assert.equal(await b.run(`document.querySelectorAll("#resultsBox img, #lemmaGrid img").length`), 0);
     assert.deepEqual(b.errors, []);

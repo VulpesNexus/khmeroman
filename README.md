@@ -29,6 +29,7 @@ The built-in copy of Wiktionary is refreshed every month. *Look for new and upda
 - IPA and Wiktionary's system describe standard Khmer, not the Phnom Penh dialect.
 - Khmer script is also used for Pali and for minority languages of Cambodia. All of it is transcribed as Khmer.
 - Letters in a row that happen to spell a word are taken for the word, and an unknown word made only of bare letters is read letter by letter. A space or a correction settles either.
+- Replacing legacy text converts everything in the box but web and mail addresses: English mixed into it turns into Khmer letters too. The browser's undo brings the text back.
 - Legacy text is converted as one layout. Layouts that differ on a few codes, such as Limon and Truth, cannot be told apart from a short text; the menu lists the others.
 - Personal names are recognized by their context, so some are missed. The spelling given is the usual one, not necessarily that of the person.
 

@@ -125,18 +125,39 @@
     const words = R.romanize(khmer.slice(0, 600)).filter(t => t.type === "word"), all = words.reduce((n, t) => n + t.text.length, 0);
     return all ? words.filter(t => t.source !== "rules").reduce((n, t) => n + t.text.length, 0) / all : 0;
   };
+  // The menu keeps a choice made by hand for as long as the text offers that layout; it is rebuilt only when the
+  // layouts offered change. The notice is spoken once when it comes up, not at every key.
+  let chosen = "", offered = "", previewed = "";
+  const ADDRESS = /((?:\b(?:https?:\/\/|www\.)\S+)|(?:[^\s@]+@[^\s@]+\.[^\s@]+))/g;
+  // Addresses in the text are not legacy text: they are left as they are.
+  const convert = (text, layout) => text.split(ADDRESS).map((part, i) => i % 2 ? part : L.toUnicode(part, layout)).join("");
   function showLegacy() {
-    const text = input.value, found = L && L.looksLegacy(text) ? L.detect(text.slice(0, 1500), knownShare) : [];
-    note.hidden = !found.length || found[0].score < 0.12;
-    if (note.hidden) return;
-    if (pick.dataset.for !== text) {
+    const text = input.value, found = L && L.looksLegacy(text) ? L.detect(text.slice(0, 1500), knownShare).filter(d => d.score > 0) : [];
+    const hide = !found.length || found[0].score < 0.12;
+    if (hide !== note.hidden) { note.hidden = hide; $("legacyLive").textContent = hide ? "" : "This looks like Khmer typed with an old font. A conversion is offered under the text."; }
+    if (hide) { chosen = offered = previewed = ""; return; }
+    const ids = found.map(d => d.id).join(" ");
+    if (ids !== offered) {
       pick.replaceChildren(...found.map(d => el("option", { value: d.id, textContent: d.name })));
-      pick.dataset.for = text;
+      offered = ids;
+      if (!found.some(d => d.id === chosen)) chosen = "";
+      pick.value = chosen || found[0].id;
     }
-    $("legacyPreview").textContent = L.toUnicode(text.slice(0, 80), pick.value) + (text.length > 80 ? "…" : "");
+    // The beginning, cut at a space where there is one, and never through a character.
+    const start = text.trimStart().slice(0, 200), cut = start.length > 80 ? start.lastIndexOf(" ", 80) : -1;
+    const head = cut > 20 ? start.slice(0, cut) : Array.from(start).slice(0, 80).join("");
+    const preview = convert(head, pick.value) + (text.trim().length > head.length ? "…" : "");
+    if (preview !== previewed) $("legacyPreview").textContent = previewed = preview;
   }
-  pick.addEventListener("change", showLegacy);
-  $("legacyConvert").addEventListener("click", () => { input.value = L.toUnicode(input.value, pick.value); update(); input.focus(); });
+  pick.addEventListener("change", () => { chosen = pick.value; previewed = ""; showLegacy(); });
+  $("legacyConvert").addEventListener("click", () => {
+    const converted = convert(input.value, pick.value);
+    // Typed in, so that the browser's own undo brings the text back; set outright where that is refused.
+    input.focus(); input.select();
+    if (!document.execCommand("insertText", false, converted)) input.value = converted;
+    update();
+    $("legacyLive").textContent = "Replaced with Khmer script. Undo brings the text back.";
+  });
 
   function update() {
     closeEditor(false);

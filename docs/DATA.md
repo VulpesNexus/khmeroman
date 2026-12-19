@@ -6,10 +6,10 @@
 | *data/meanings.js* | The same entries | CC BY-SA 4.0 | Titles, and English senses by part of speech |
 | *data/google.js* | [Google's Khmer lexicon](https://github.com/google/language-resources/tree/master/km/data) | CC BY 4.0 | Headwords, with phonemes converted to respellings |
 | *data/names.js* | [khmer-name-romanizer](https://github.com/hangsopheak/khmer-name-romanizer) | MIT | Parts of personal names and their usual spellings |
-| *data/chuon-nath.js* | Chuon Nath dictionary, as the Buddhist Institute's *Khmer Dictionary v2.0* (2009) holds it | LGPL 2.1 | Headwords, word counts, and the dictionary's own respellings where it gives a whole one; no definition |
+| *data/chuon-nath.js* | Chuon Nath dictionary, as the Buddhist Institute's *Khmer Dictionary v2.0* (2009) holds it | LGPL 2.1 | Headwords, word counts, and the dictionary's own respellings; no definition |
 | *data/frequencies.js* | [SIL's Khmer line-breaking dictionary](https://github.com/silnrsi/khmerlbdict): a frequency list from SEAlang, two Bible versions, and three books | MIT | How often each word is used, for the words another dictionary has |
 
-When several have a word, Wiktionary's reading wins over Google's, and Google's over Chuon Nath's. Chuon Nath's word counts help find the word breaks, and so do the counts over running text of *data/frequencies.js*, kept at a tenth to sit on the same scale. Only counts are taken from those lists, and only for words another dictionary has: their compounds and names, taken as words, lowered the score on the khPOS test (as did the word lists of SBBIC and of ICU, tried on 2026-12-19), while the counts alone raised it from 96.7 % to 96.9 %. Its respellings are converted from its own way of writing them (a short first syllable marked with ៏, ឬ between two readings). Where it respells only part of a word, with `--` for the rest, the rest is read by the spelling rules, and the respelling is used only when exactly one part of the word has its consonants; notes that are no reading are left out. That gives 4,190 words a reading. On the 1,169 of them shared with Wiktionary they give the same reading 82.5 % of the time, against 45.1 % for the spelling rules on the same words and 87.3 % for Google on its own shared words.
+When several have a word, Wiktionary's reading wins over Google's, and Google's over Chuon Nath's. Chuon Nath's word counts help find the word breaks, and so do the counts over running text of *data/frequencies.js*, kept at a tenth to sit on the same scale. Only counts are taken from those lists, and only for words another dictionary has: their compounds and names, taken as words, lowered the score on the khPOS test (as did the word lists of SBBIC and of ICU, tried on 2026-12-19), while the counts alone raised it from 96.7 % to 96.9 %. Chuon Nath's respellings are converted from the dictionary's own way of writing them (a short first syllable marked with ៏, ឬ between two readings). Where it respells only part of a word, with `--` for the rest, the rest is read by the spelling rules, and the respelling is used only when exactly one part of the word has its consonants; notes that are no reading are left out. That gives 4,190 words a reading. On the 1,169 of them shared with Wiktionary they give the same reading 82.5 % of the time, against 45.1 % for the spelling rules on the same words and 87.3 % for Google on its own shared words.
 
 ## The Chuon Nath data
 
@@ -31,8 +31,8 @@ The entries come from the Buddhist Institute's *Khmer Dictionary v2.0* (program 
 
 1. `python -I tools/fetch-wiktionary.py <folder>/wikt.json`. Wiktionary limits the rate, so it takes a while.
 2. `node tools/fetch-meanings.js <folder>` gets the meanings of entries that are new or were edited since *data/meanings.js* was built. The file names the newest revision it was built from.
-3. To rebuild the other two dictionaries as well, save *km/data/lexicon.tsv* as *google.tsv* and *kh_dictionary.csv* as *chuon-nath.csv* in the same folder.
-4. `node tools/build-data.js <folder>`, with *chuon-nath-v20.tsv* in the folder when the Chuon Nath data is to be rebuilt (`python -I tools/chuon-nath-v20.py <KhmerDictionary2.exe> <folder>/chuon-nath-v20.tsv`). A file whose source is absent is left as it is.
+3. To rebuild the other data as well, put in the same folder: *km/data/lexicon.tsv* of Google's lexicon as *google.tsv*; the *src* folder of khmerlbdict as *khmerlbdict*; and *chuon-nath-v20.tsv*, made by `python -I tools/chuon-nath-v20.py <KhmerDictionary2.exe> <folder>/chuon-nath-v20.tsv`.
+4. `node tools/build-data.js <folder>`. A file whose source is absent is left as it is. The monthly refresh rebuilds the Wiktionary files only: a word that comes in then has no count in *data/frequencies.js* until that file is rebuilt by hand.
 
 On GitHub, *.github/workflows/refresh-data.yml* does steps 1, 2, and 4 on the fourth of each month, and commits the result if the tests pass. New entries, edited readings, and edited meanings are all taken over. The first set came from [kaikki.org](https://kaikki.org/dictionary/Khmer/), extracted on 2026-10-30 from the dump of 2026-10-01; kaikki.org marks that file as deprecated, so the refresh does not use it. The entries edited between that dump and 2026-12-17 were fetched again.
 
@@ -42,7 +42,7 @@ When the visitor turns it on, *js/online.js* asks Wiktionary about the lemmas of
 
 ## Accuracy
 
-Measured on 2026-12-18.
+Measured on 2026-12-19.
 
 | What | Result |
 | --- | --- |

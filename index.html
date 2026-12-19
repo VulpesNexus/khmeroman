@@ -72,11 +72,11 @@
         </span>
       </div>
       <textarea id="khmerInput" rows="4" class="khmer-input" spellcheck="false" autocapitalize="off" autocomplete="off" lang="km" placeholder="បិទភ្ជាប់អត្ថបទខ្មែរនៅទីនេះ"></textarea>
-      <div class="legacy-note" id="legacyNote" role="status" hidden>
-        <span id="legacyText">This looks like Khmer typed with an old font, in the layout of:</span>
-        <select id="legacyLayout" class="legacy-select" aria-label="Layout of the old font"></select>
-        <button type="button" class="btn btn-sm" id="legacyConvert">Convert to Khmer script</button>
-        <span class="legacy-preview" id="legacyPreview" lang="km"></span>
+      <div class="legacy-note" id="legacyNote" role="group" aria-labelledby="legacyText" hidden>
+        <span id="legacyText">This looks like Khmer typed with an old, pre-Unicode font, which is why it shows as Latin letters.</span>
+        <label class="legacy-pick">Font: <select id="legacyLayout" class="legacy-select"></select></label>
+        <button type="button" class="btn btn-sm" id="legacyConvert">Replace with Khmer script</button>
+        <span class="legacy-preview"><span class="legacy-label">Preview: </span><span id="legacyPreview" lang="km"></span></span>
       </div>
     </div>
 
@@ -92,6 +92,7 @@
       </div>
     </div>
     <p id="status" class="sr-only" role="status"></p>
+    <p id="legacyLive" class="sr-only" role="status"></p>
   </section>
 
   <section class="section-block" id="lemmaSection" aria-labelledby="lemmaTitle" hidden>
