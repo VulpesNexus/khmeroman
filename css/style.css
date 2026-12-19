@@ -1063,10 +1063,10 @@ p, li, .legend-note span { text-wrap: pretty; }
 .legacy-note[hidden] { display: none; }
 .legacy-note .legacy-go { color: var(--ink); border-color: var(--rule); margin: 0; }
 .legacy-pick { display: inline-flex; align-items: center; gap: 6px; }
-.legacy-select { font: inherit; color: var(--ink); background: var(--bg-surface); border: 1px solid var(--rule); border-radius: var(--radius-btn); padding: 5px 8px; max-width: 11.5rem; text-overflow: ellipsis; }
+.legacy-select { font: inherit; color: var(--ink); background: var(--bg-surface); border: 1px solid var(--rule); border-radius: var(--radius-btn); box-sizing: border-box; height: 34px; padding: 0 8px; max-width: 11.5rem; text-overflow: ellipsis; }
 .legacy-preview { flex-basis: 100%; overflow-wrap: anywhere; }
 .legacy-preview [lang="km"] { font-family: var(--font-khmer); font-size: 17px; line-height: 1.7; color: var(--ink); }
-@media (max-width: 720px) { .legacy-select { min-height: 44px; font-size: 16px; } }
+@media (max-width: 720px) { .legacy-select { height: 44px; font-size: 16px; } }
 /* The keyboard on the screen: a small panel over the page, drawn from the cards and buttons. */
 .card-tools { display: inline-flex; align-items: center; gap: 2px; }
 .icon-btn[aria-pressed="true"] { color: var(--ink); background: var(--selected-bg); border-color: var(--border-subtle); }
