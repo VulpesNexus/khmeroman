@@ -858,6 +858,8 @@ details.folded-section[open] .summary-chevron {
 .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
 .systems-bar .systems-help { width: 30px; height: 30px; margin: 0 -2px 0 -24px; color: var(--ink-muted); }
+/* It stands against its caption: under the pointer only the mark lights up, with no square around it. */
+.systems-bar .systems-help:hover, .systems-bar .systems-help:active { background: none; border-color: transparent; color: var(--ink); }
 #aboutSystems { scroll-margin-top: 16px; }
 #aboutSystems:focus { outline: none; }
 .systems-list { display: contents; }
