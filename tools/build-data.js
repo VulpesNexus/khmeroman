@@ -5,7 +5,8 @@
 //   kaikki.jsonl   kaikki.org-dictionary-Khmer.jsonl, Wiktionary's entries with their English senses in plain text
 //   names.ts       src/token-data.ts of hangsopheak/khmer-name-romanizer
 //   google.tsv     km/data/lexicon.tsv of google/language-resources
-//   chuon-nath.csv kh_dictionary.csv of ericvida/khmer-dictionary-spice
+//   khmerlbdict/     the src folder of silnrsi/khmerlbdict: seafreq, KHSV, KHOV, TD, HC, and DFD .txt
+//   chuon-nath-v20.tsv  the entries of the Buddhist Institute's Khmer Dictionary v2.0 (tools/chuon-nath-v20.py)
 const fs = require("node:fs"), path = require("node:path");
 require("../js/phonetic.js"); require("../js/spelling.js"); require("../js/online.js");
 const { fromGoogle } = require("./google.js");
@@ -60,20 +61,67 @@ function parseCsv(t) {
   return rows;
 }
 
-// Only headwords and word counts over the definitions are kept. The "read as" notes are not used: many give the form
-// used in compounds, and on the words shared with Wiktionary they agreed with it half as often as the rules did.
+// Headwords, word counts over the definitions, and the dictionary's own respellings where it gives a whole one.
+// It writes them its own way: a short first syllable with ៏ (ក៏ក្រើក), spaces or hyphens between syllables, ឬ between
+// two readings, and -- for a part read as written, which is filled in here where it can be. Notes that are no
+// reading are left out (ជើង ដ, "the subscript is ដ"): a reading must begin as the spelling rules make the word begin.
+// A respelling of part of a word, with -- for the rest: "--ក" for កសិករ says only that the end is read ក. The part
+// meant is the one whose consonants are those of the respelling; the rest is read as the spelling rules read it.
+// Nothing is made of it when no part of the word fits, or when the respelling stands for the middle.
+const bones = r => (P.convert(r, "ipa") || "").replace(/[^bcdfghjklmnprstvwzŋɲɓɗʋ]/gu, "");
+function whole(w, partial) {
+  const m = partial.replace(/៏/gu, "-").match(/^(.*?)\s*--\s*(.*)$/u);
+  if (!m || /--/u.test(m[2])) return null;
+  const tidy = x => x.trim().replace(/[\s-]+/gu, "-").replace(/^-|-$/gu, ""), front = tidy(m[1]), back = tidy(m[2]);
+  const cuts = [...w.matchAll(/(?<!\u17D2)[\u1780-\u17B3]/gu)].map(x => x.index).slice(1);
+  const fits = (piece, re) => { const a = bones(S.respell(piece)), b = bones(re); return a && a === b; };
+  // The rest is taken from the reading of the whole word, syllable by syllable, so that its last syllable is not
+  // read as the end of a word when it is not.
+  const all = S.respell(w).split("-"), count = piece => S.respell(piece).split("-").length;
+  let from = 0, to = w.length, first = 0, last = all.length;
+  if (front) { const k = cuts.filter(c => fits(w.slice(0, c), front)); if (k.length !== 1) return null; from = k[0]; first = count(w.slice(0, from)); }
+  if (back) { const k = cuts.filter(c => c >= from && fits(w.slice(c), back)); if (k.length !== 1) return null; to = k[0]; last = all.length - count(w.slice(to)); }
+  if (from > to || first > last || !front && !back) return null;
+  const rest = all.slice(first, last).join("-");
+  if (bones(rest) !== bones(from < to ? S.respell(w.slice(from, to)) : "")) return null;
+  return [front, rest, back].filter(Boolean).join("-");
+}
 function chuonNath() {
-  const rows = parseCsv(fs.readFileSync(path.join(src, "chuon-nath.csv"), "utf8").replace(/^\uFEFF/, "")).slice(1);
-  const head = new Set(), count = new Map();
-  for (const [, w0, def] of rows) {
-    const w = S.normalize((w0 || "").trim());
+  const rows = fs.readFileSync(path.join(src, "chuon-nath-v20.tsv"), "utf8").split("\n").map(l => l.split("\t")).filter(r => r.length >= 7);
+  const head = new Map(), count = new Map(), ipa = r => (P.convert(r, "ipa") || "").replace(/[.ˈ ]/gu, "");
+  for (const r of rows) {
+    const w = S.normalize(r[2].replace(/\u200B/gu, "").trim());
     if (!KHMER.test(w)) continue;
-    head.add(w);
-    const plain = def.replace(/<"\d+">|\/a/g, "").replaceAll("\\n", "\n");
+    const got = head.get(w) || []; head.set(w, got);
+    const said = r[5].replace(/[()\u200B]/gu, "").trim();
+    if (said) for (const alt of said.split(/\s*ឬ\s*|\s*,\s*/u)) {
+      const re = /--/u.test(alt) ? whole(w, alt.trim()) : /^-|-$/u.test(alt.trim()) ? null : alt.trim().replace(/៏/gu, "-").replace(/[\s-]+/gu, "-").replace(/^-|-$/gu, "");
+      if (!re || !/^[\u1780-\u17D3-]+$/u.test(re) || !readable(re)) continue;
+      const a = ipa(re), b = ipa(S.respell(w));
+      if (a && b && a[0] === b[0] && a.length >= 0.6 * b.length && a.length <= 1.8 * b.length && !got.includes(re)) got.push(re);
+    }
+    const plain = r[6].replace(/<[^>]*>/gu, " ");
     for (const t of plain.split(/[\s\u200B.,;:()«»។៖?!"\-–+]+/u)) { const k = S.normalize(t); if (KHMER.test(k)) count.set(k, (count.get(k) || 0) + 1); }
   }
-  const lines = [...head].map(w => count.has(w) ? `${w}\t\t${count.get(w)}` : w);
-  emit("chuon-nath.js", { id: "chuon-nath", rank: 4, name: "Chuon Nath dictionary (Buddhist Institute, 1967)", license: "Digitized by the Open Institute. LGPL 2.1", url: "https://github.com/ericvida/khmer-dictionary-spice" }, lines);
+  const lines = [...head].map(([w, rs]) => {
+    const r = rs.map(x => x === w ? "=" : ipa(x) === ipa(S.respell(w)) ? "*" : x).filter((x, i, all) => all.indexOf(x) === i).join("|");
+    return count.has(w) ? `${w}\t${r}\t${count.get(w)}` : r ? `${w}\t${r}` : w;
+  });
+  emit("chuon-nath.js", { id: "chuon-nath", rank: 4, name: "Chuon Nath dictionary (Buddhist Institute, Khmer Dictionary v2.0, 2009)", license: "LGPL 2.1", url: "https://sourceforge.net/projects/khmer/files/Electronic%20Choun%20Nat%20Dic/Electro-Choun-Nat-Dic-V2.0/" }, lines);
+}
+// How often words are used, counted over running text: it helps choose between two ways of breaking a line into
+// words. Only the counts of words another dictionary has are kept: the lists also hold compounds and names, and
+// taking those as words makes the breaks worse on the khPOS test, not better. The counts are brought down to a tenth,
+// the scale of the counts over the Chuon Nath definitions, which the finding of names goes by.
+function frequencies(known) {
+  const count = new Map();
+  for (const f of ["seafreq", "KHSV", "KHOV", "TD", "HC", "DFD"]) {
+    for (const l of fs.readFileSync(path.join(src, "khmerlbdict", f + ".txt"), "utf8").replace(/^\uFEFF/, "").split(/\r?\n/u)) {
+      const [w0, n] = l.split("\t"), w = S.normalize((w0 || "").replace(/\u200B/gu, "").trim());
+      if (KHMER.test(w) && known.has(w) && +n) count.set(w, (count.get(w) || 0) + +n);
+    }
+  }
+  emit("frequencies.js", { id: "frequencies", rank: 9, name: "SIL Khmer line-breaking dictionary", what: "word counts", license: "MIT", url: "https://github.com/silnrsi/khmerlbdict" }, [...count].map(([w, n]) => [w, Math.round(n / 10)]).filter(([, n]) => n).map(([w, n]) => `${w}\t\t${n}`));
 }
 // English meanings, and which lemmas have an article. One line per lemma: "lemma<TAB>title, when spelled otherwise<TAB>senses",
 // the senses as "part of speech:sense;sense|part of speech:…", with \u0001 between senses.
@@ -141,5 +189,11 @@ function names() {
 }
 if (have("names.ts")) names();
 if (have("google.tsv")) google();
-if (have("chuon-nath.csv")) chuonNath();
+if (have("chuon-nath-v20.tsv")) chuonNath();
 if (have("wikt.json")) { meanings(); wiktionary(); }
+if (have("khmerlbdict")) {
+  // after the others, since it keeps only the words they have
+  const known = new Set();
+  for (const f of ["wiktionary.js", "google.js", "chuon-nath.js"]) if (fs.existsSync(path.join(out, f))) for (const l of fs.readFileSync(path.join(out, f), "utf8").split("\n")) known.add(l.split("\t")[0]);
+  frequencies(known);
+}

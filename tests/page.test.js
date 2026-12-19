@@ -182,6 +182,16 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.equal(await b.run(`document.getElementById("khmerInput").value`), "ខ្មែរ");
     await press("Escape", "Escape");
     assert.equal(await b.run(`document.getElementById("keyboardPanel").hidden`), true);
+    // Text typed with a legacy font is offered for conversion, with its layout named, and never converted unasked.
+    await b.type("GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar");
+    assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), false);
+    assert.equal(await b.run(`document.getElementById("legacyLayout").selectedOptions[0].textContent`), "Limon");
+    assert.equal(await b.run(`document.querySelectorAll(".lemma-card").length`), 0);
+    await b.run(`document.getElementById("legacyConvert").click()`); await new Promise(r => setTimeout(r, 300));
+    assert.equal(await b.run(`document.getElementById("khmerInput").value`), "អក្សរបញ្ចូល (លីម៉ូន) ខ្ញុំចង់ទៅផ្សារ");
+    assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), true);
+    assert.ok(await b.run(`document.querySelectorAll(".lemma-card").length`) > 3);
+    for (const t of ["Hello world, this is English.", "km/h and e-mail", "ភាសាខ្មែរ"]) { await b.type(t); assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), true, t); }
     await b.type("<img src=x onerror=alert(1)>ខ្មែរ");
     assert.equal(await b.run(`document.querySelectorAll("#resultsBox img, #lemmaGrid img").length`), 0);
     assert.deepEqual(b.errors, []);

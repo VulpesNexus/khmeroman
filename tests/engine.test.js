@@ -109,6 +109,9 @@ test("what is piled on a letter beyond a cluster of Khmer stands apart", () => {
   assert.equal(R.romanize("សុីលីកា").every(t => t.type === "word"), true);
   // ុ typed for a shifter is read as the shifter, by the rules too.
   assert.equal(R.respell("សុី"), R.respell("ស៊ី"));
+  // ឡ typed as ទ with a subscript ប
+  assert.equal(R.respell("ទ្បើយ"), R.respell("ឡើយ"));
+  assert.deepEqual(R.romanize("ប្រទ្បាយ").map(t => t.systems), R.romanize("ប្រឡាយ").map(t => t.systems));
   assert.equal(R.respell("យុិ"), R.respell("យ៉ិ"));
   assert.ok(R.romanize("ដយុិ")[0].out.ipa);
   assert.equal(line("᧡᧿", "ipa"), "1 koet 15 roc");
@@ -139,7 +142,7 @@ test("every listed word gives Latin text in all systems", () => {
     }
   }
   assert.deepEqual(bad, []);
-  assert.deepEqual(piled, ["សមសូួន", "អព្ចាឹង"]);
+  assert.deepEqual(piled, ["ត្ោតលៃ", "សមសូួន", "អព្ចាឹង"]);
 });
 test("random Khmer letters and signs never throw", () => {
   let seed = 7; const rnd = n => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;

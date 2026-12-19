@@ -33,8 +33,9 @@
 
   // Under a vowel written above the line, both shifters are drawn like ុ, and are often typed as ុ: សុី for ស៊ី, បុិ for ប៉ិ.
   // The shifter meant is the one the consonant can take; on any other consonant the ុ changes nothing.
+  // ឡ is drawn like ទ over a subscript ប and is often typed that way; no Khmer word has that cluster.
   function untangle(word) {
-    return word.replace(new RegExp(`([${C}])([៉៊]?)((?:${J}[${C}])*)(?:ុ([ាិីឹឺើែៃ])|([ាិីឹឺើែៃ])ុ)`, "gu"), (m, c, shift, subs, v1, v2) =>
+    return word.replace(/ទ្ប/gu, "ឡ").replace(new RegExp(`([${C}])([៉៊]?)((?:${J}[${C}])*)(?:ុ([ាិីឹឺើែៃ])|([ាិីឹឺើែៃ])ុ)`, "gu"), (m, c, shift, subs, v1, v2) =>
       c + (shift || ("សហអ".includes(c) ? "៊" : "បងញនមយរលវ".includes(c) ? "៉" : "")) + subs + (v1 || v2));
   }
 

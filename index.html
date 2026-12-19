@@ -36,8 +36,11 @@
 <script defer src="data/meanings.js"></script>
 <script defer src="data/chuon-nath.js"></script>
 <script defer src="data/google.js"></script>
+<script defer src="data/frequencies.js"></script>
 <script defer src="data/names.js"></script>
 <script defer src="js/keyboard.js"></script>
+<script defer src="js/legacy.js"></script>
+<script defer src="data/legacy.js"></script>
 <script defer src="js/app.js"></script>
 </head>
 <body>
@@ -69,6 +72,12 @@
         </span>
       </div>
       <textarea id="khmerInput" rows="4" class="khmer-input" spellcheck="false" autocapitalize="off" autocomplete="off" lang="km" placeholder="បិទភ្ជាប់អត្ថបទខ្មែរនៅទីនេះ"></textarea>
+      <div class="legacy-note" id="legacyNote" role="status" hidden>
+        <span id="legacyText">This looks like Khmer typed with an old font, in the layout of:</span>
+        <select id="legacyLayout" class="legacy-select" aria-label="Layout of the old font"></select>
+        <button type="button" class="btn btn-sm" id="legacyConvert">Convert to Khmer script</button>
+        <span class="legacy-preview" id="legacyPreview" lang="km"></span>
+      </div>
     </div>
 
     <div class="results-panel">

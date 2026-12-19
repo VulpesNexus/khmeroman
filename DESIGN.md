@@ -16,6 +16,7 @@ A working tool: paste Khmer, compare the systems, copy one. The layout, type, co
 - **Pointing at a lemma** tints it with the accent in every row, without a spread that would cover the slashes of IPA.
 - **Ticks:** the size of the text beside them on a desktop, larger for fingers on a phone.
 - **Paragraphs:** the prose of *About* is worded so that, at the full width of the page, no paragraph ends on a word by itself; `text-wrap: pretty` guards other widths where the browser has it. Measure again after changing that prose.
+- **Legacy text:** when the text is Latin letters that an old font drew as Khmer, one quiet line appears under the text box, in the type of the hints: what it looks like, a menu of layouts with the likeliest first, a button, and below them the first words as they would become. Nothing is converted unasked, since a guess that rewrites what was typed cannot be undone by eye. The line is gone as soon as the text is Khmer.
 - **Keyboard:** a button beside *Clear* opens a Khmer keyboard as a small panel over the page, at the bottom until moved by its bar. It is built from the cards and buttons already there. Its keys never take the focus from the text box, *Shift* and *AltGr* hold for one key, and marks are shown on a dotted circle as in the breakdown. *Type with my own keys* is off until ticked, since it changes what the keys of the computer do; shortcuts keep their meaning. Let go near an edge, a corner, or the middle, the panel snaps there and keeps that place when the window changes size. It has no shortcut of its own beyond *Esc*, which closes it. Touch devices do not get the button: they have keyboards of their own, and a page cannot switch them.
 - **Relevant projects:** *About* ends with a short list of other sites and projects, titled *Relevant* and not *Related* so that it claims no tie to them, set like the sources: the name as a link and one small line on what it does. Each was opened before being listed; none is endorsed or affiliated.
 - **Buttons:** *Copy* and *Clear* are icons that blend in until pointed at, with names for screen readers and tooltips.
@@ -24,6 +25,12 @@ A working tool: paste Khmer, compare the systems, copy one. The layout, type, co
 - **Doubt is visible:** a dotted underline marks a reading guessed by rule, with a legend and a hidden label for screen readers.
 - **Editor:** it opens under the row of the selected lemma, so it never covers it. One field, the Khmer respelling, drives all five systems, with *Save reading* beside it, a diskette, and *Remove correction*, a trash can, when there is one; field and buttons span the frame. *Split lemma*, *Join with next*, and *Close* are icons in its corner, named in tooltips, and they stay there: a long lemma wraps beside them, as long readings wrap in their columns, the same way as in the cards and with nothing hidden. A lemma of two pieces splits at once, since there is one place only. A join leaves the editor open on the lemma it made. The badge says *Joined by you* or *Split by you* when the limits of the lemma are a correction, even if its reading is a guess.
 - **Corrections:** lemma, former reading struck out, new reading, and a small trash can: a cross closes or clears, and this removes. A join or split replaces the ones it grew out of, and a join the dictionaries give anyway is not kept.
+
+## Checked on
+
+- Edge, driven by the page tests at desktop and phone widths.
+- Safari on an iPhone, by hand on 2026-12-19: the page looks right.
+- Firefox and Android browsers have not been tried.
 
 ## Departures from the direction
 

@@ -118,8 +118,29 @@
   source([out("https://www.eki.ee/wgrs/rom1_km.pdf", "UNGEGN report"), " and ", out("https://www.loc.gov/catdir/cpso/romanization/khmer.pdf", "ALA-LC table")], "The rules of the other three systems.");
 
   // ---- Results ----
+  // ---- Text typed with a legacy font: Latin letters that an old font drew as Khmer ----
+  const L = window.Khmercode, note = $("legacyNote"), pick = $("legacyLayout");
+  // How much of a converted text the dictionaries know: what tells a right layout from one that merely spells.
+  const knownShare = khmer => {
+    const words = R.romanize(khmer.slice(0, 600)).filter(t => t.type === "word"), all = words.reduce((n, t) => n + t.text.length, 0);
+    return all ? words.filter(t => t.source !== "rules").reduce((n, t) => n + t.text.length, 0) / all : 0;
+  };
+  function showLegacy() {
+    const text = input.value, found = L && L.looksLegacy(text) ? L.detect(text.slice(0, 1500), knownShare) : [];
+    note.hidden = !found.length || found[0].score < 0.12;
+    if (note.hidden) return;
+    if (pick.dataset.for !== text) {
+      pick.replaceChildren(...found.map(d => el("option", { value: d.id, textContent: d.name })));
+      pick.dataset.for = text;
+    }
+    $("legacyPreview").textContent = L.toUnicode(text.slice(0, 80), pick.value) + (text.length > 80 ? "…" : "");
+  }
+  pick.addEventListener("change", showLegacy);
+  $("legacyConvert").addEventListener("click", () => { input.value = L.toUnicode(input.value, pick.value); update(); input.focus(); });
+
   function update() {
     closeEditor(false);
+    showLegacy();
     tokens = input.value.trim() ? R.romanize(input.value) : [];
     $("clearBtn").hidden = !input.value;
     render();
