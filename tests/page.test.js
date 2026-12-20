@@ -84,7 +84,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     for (let n = await b.run(`${L}.length`); n > 1; n--) await b.run(`${pick(0)}; ${join}`);
     assert.deepEqual(await b.run(saved), { words: { "នូរេមប៊ឺក": "" }, splits: {} });
     await b.run(`document.getElementById("correctionsDetails").open = true`); await new Promise(r => setTimeout(r, 100));
-    await b.run(`document.querySelector(".corr-remove").click()`);
+    await b.run(`document.querySelector(".corr-remove:not(.corr-edit)").click()`);
     assert.equal(await b.run(`document.activeElement.tagName`), "SUMMARY");
 
     // Joining, then splitting at the same place, leaves nothing; the list shows where the lemmas divide.
@@ -101,7 +101,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.run(`${pick(1)}; ${join}`);
     assert.deepEqual(await b.run(L), ["កម្ពុ", "ជាជា"]);
     assert.deepEqual(await b.run(saved), { words: {}, splits: { "កម្ពុជាជា": ["កម្ពុ", "ជាជា"] } });
-    await b.run(`document.querySelector(".corr-remove").click()`);
+    await b.run(`document.querySelector(".corr-remove:not(.corr-edit)").click()`);
 
     // A dictionary's own reading cannot be saved again. A typed one survives a split and a join, a redraw, and a resize.
     await b.type("សមុទ្រ");
@@ -114,7 +114,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.equal(await b.run(`document.activeElement.id`), "editReading");
     await b.run(`document.getElementById("editorForm").requestSubmit(); ${pick(0)}; ${cut(0)}; ${pick(0)}; ${join}`);
     assert.deepEqual(await b.run(saved), { words: { "សមុទ្រ": "សៈ-មុទ" }, splits: {} });
-    await b.run(`document.querySelector(".corr-remove").click()`);
+    await b.run(`document.querySelector(".corr-remove:not(.corr-edit)").click()`);
 
     // Readings: a bad one is refused, a good one survives a reload and another tab's change.
     await b.type("កម្ពុជា");
@@ -231,6 +231,75 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await press("Escape", "Escape");
     assert.deepEqual(await b.run(`[document.getElementById("keyboardPanel").hidden, !!document.getElementById("lemmaEditor")]`), [true, true]);
     await b.run(`document.getElementById("closeEditorBtn").click()`);
+    // A reading needs a Khmer letter in every syllable: two hyphens in a row, or a sign alone, are mistakes. A hyphen
+    // with nothing after it changes nothing here, so it cannot be saved, and is no mistake.
+    await b.type("ទៅផ្សារ"); await b.run(pick(1));
+    const typed = v => b.run(`(() => { const f = document.getElementById("editReading"); f.value = ${JSON.stringify(v)}; f.dispatchEvent(new Event("input", { bubbles: true })); return [document.getElementById("saveBtn").disabled, document.getElementById("editError").hidden]; })()`);
+    assert.deepEqual(await typed("ផ្សារ-"), [true, true]);
+    assert.deepEqual(await typed("ផ្សារ--ថ"), [true, false]);
+    assert.deepEqual(await typed("ផ្សារ-ៈ"), [true, false]);
+    assert.deepEqual(await typed("ផ្សារ-ថ"), [false, true]);
+    // The keyboard has a hyphen of its own, which the layout lacks.
+    await b.run(`document.getElementById("editReading").focus(); document.querySelector(".field-kb").click()`);
+    await b.run(`document.querySelector(".kb-hyphen").click()`); await key("ក");
+    assert.equal(await b.run(`document.getElementById("editReading").value`), "ផ្សារ-ថ-ក");
+    // Folded, the keyboard is a round button in the bottom right corner, and still the keyboard of its field; the
+    // button opens it again.
+    await b.run(`document.querySelector('.kb-panel [aria-label="Minimize the keyboard"]').click()`);
+    assert.deepEqual(await b.run(`(() => { const f = document.querySelector(".kb-fab"), r = f.getBoundingClientRect(); return [document.getElementById("keyboardPanel").hidden, f.hidden, document.documentElement.clientWidth - r.right, document.documentElement.clientHeight - r.bottom, document.querySelector(".field-kb").getAttribute("aria-pressed")]; })()`), [true, false, 16, 16, "true"]);
+    await b.run(`document.querySelector(".kb-fab").click()`);
+    assert.deepEqual(await b.run(`[document.getElementById("keyboardPanel").hidden, document.querySelector(".kb-fab").hidden]`), [false, true]);
+    // It fades while the cursor is in no field.
+    await b.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
+    // The fade is a transition: its end is waited for, up to three seconds.
+    const faded = to => b.run(`(async () => { for (let k = 0; k < 60; k++) { if (getComputedStyle(document.getElementById("keyboardPanel")).opacity === "${to}") return true; await new Promise(r => setTimeout(r, 50)); } return getComputedStyle(document.getElementById("keyboardPanel")).opacity; })()`);
+    await b.run(`document.getElementById("closeEditorBtn").focus()`);
+    assert.equal(await faded("0.45"), true);
+    await b.run(`document.getElementById("editReading").focus()`);
+    assert.equal(await faded("1"), true);
+    await press("Escape", "Escape");
+    // A saved reading leaves the editor open. It is listed last, marked, after those of the dictionaries, and the trash
+    // can shows only while it is the reading in the field.
+    await typed("ផ្សារ-ថ");
+    await b.run(`document.getElementById("saveBtn").click()`); await new Promise(r => setTimeout(r, 400));
+    assert.deepEqual(await b.run(`[document.getElementById("editorKhmer").textContent, document.getElementById("alternativesLabel").textContent, [...document.querySelectorAll("#alternatives button")].map(x => x.dataset.r + (x.matches(".is-own") ? "*" : "")), document.getElementById("resetBtn").hidden]`), ["ផ្សារ", "Readings:", ["ផ្សារ", "ផ្សារ-ថ*"], false]);
+    await b.run(`document.querySelector("#alternatives button").click()`);
+    assert.equal(await b.run(`document.getElementById("resetBtn").hidden`), true);
+    await b.run(`document.querySelector("#alternatives .is-own").click(); document.getElementById("resetBtn").click()`); await new Promise(r => setTimeout(r, 400));
+    assert.deepEqual(await b.run(`[!!document.getElementById("lemmaEditor"), document.getElementById("editReading").value, ${saved}.words["ផ្សារ"] === undefined]`), [true, "ផ្សារ", true]);
+    // The parts of the editor reach its right edge, and it is padded alike above and below.
+    assert.deepEqual(await b.run(`(() => { const e = document.getElementById("lemmaEditor").getBoundingClientRect(), m = document.getElementById("meanings").getBoundingClientRect(), f = document.getElementById("editorFields").getBoundingClientRect(), t = document.querySelector(".editor-top").getBoundingClientRect(); return [Math.round(m.right - f.right), Math.round(t.right - m.right), Math.round((e.bottom - m.bottom) - (t.top - e.top))]; })()`), [0, 0, 0]);
+    // The forms that end in a hyphen, which the dictionaries hold, are not called mistakes.
+    await b.type("សុខ"); await b.run(pick(0));
+    assert.ok(await b.run(`[...document.querySelectorAll("#alternatives button")].every(x => { x.click(); return document.getElementById("editError").hidden; })`));
+    // A saved reading that changes how the text is cut leaves the editor on the lemma it was saved for.
+    await b.type("សាលារៀនភាសារៀន"); await b.run(`[...document.querySelectorAll(".lemma-open")].at(-1).click()`);
+    assert.equal(await b.run(`document.getElementById("editorKhmer").textContent`), "រៀន");
+    await typed("រៀ-ន");
+    await b.run(`document.getElementById("saveBtn").click()`); await new Promise(r => setTimeout(r, 400));
+    assert.deepEqual(await b.run(`[document.getElementById("editorKhmer").textContent, document.activeElement.id, document.querySelector(".lemma-card.is-selected") === [...document.querySelectorAll(".lemma-card")].at(-1)]`), ["រៀន", "editReading", true]);
+    // The pen of a correction opens the editor under its row, the lemma alone, with nothing to split or join. The
+    // editor of the same lemma in the breakdown closes it and grays the pen; closed, the pen works again.
+    await b.run(`document.getElementById("correctionsDetails").open = true`); await new Promise(r => setTimeout(r, 200));
+    const pens = `[...document.querySelectorAll(".corr-edit")].filter(x => x.dataset.w === "រៀន").map(x => [x.dataset.w, x.disabled, x.getAttribute("aria-expanded")])`;
+    assert.deepEqual(await b.run(pens), [["រៀន", true, "false"]]);
+    await b.run(`document.getElementById("closeEditorBtn").click()`);
+    assert.deepEqual(await b.run(pens), [["រៀន", false, "false"]]);
+    await b.run(`[...document.querySelectorAll(".corr-edit")].find(x => x.dataset.w === "រៀន").click()`); await new Promise(r => setTimeout(r, 200));
+    assert.deepEqual(await b.run(`[!!document.querySelector(".correction-row + .correction-editor #lemmaEditor"), document.getElementById("editorKhmer").textContent, document.getElementById("editReading").value, document.activeElement.id, document.getElementById("splitBtn").offsetParent, document.getElementById("joinBtn").offsetParent]`), [true, "រៀន", "រៀ-ន", "editReading", null, null]);
+    assert.deepEqual(await b.run(pens), [["រៀន", false, "true"]]);
+    // A change made elsewhere, here in the text box, leaves it open with what was being typed.
+    await typed("រៀ-នៈ");
+    await b.type("សាលារៀនភាសារៀន ");
+    assert.deepEqual(await b.run(`[!!document.querySelector(".correction-editor #lemmaEditor"), document.getElementById("editReading").value]`), [true, "រៀ-នៈ"]);
+    await typed("រៀ-នៈ");
+    await b.run(`document.getElementById("saveBtn").click()`); await new Promise(r => setTimeout(r, 400));
+    assert.deepEqual(await b.run(`[!!document.querySelector(".correction-editor #lemmaEditor"), ${saved}.words["រៀន"]]`), [true, "រៀ-នៈ"]);
+    await b.run(`[...document.querySelectorAll(".lemma-open")].at(-1).click()`); await new Promise(r => setTimeout(r, 200));
+    assert.deepEqual(await b.run(`[document.querySelectorAll("#lemmaEditor").length, !!document.querySelector(".correction-editor"), ${pens}[0][1]]`), [1, false, true]);
+    await b.run(`document.getElementById("resetBtn").click()`); await new Promise(r => setTimeout(r, 400));
+    assert.equal(await b.run(`document.activeElement !== document.body`), true);
+    await b.run(`document.getElementById("closeEditorBtn")?.click(); document.getElementById("correctionsDetails").open = false`);
     await b.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     // Text typed with a legacy font is offered for conversion, with its layout named, and never converted unasked.
     await b.type("GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar");

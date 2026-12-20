@@ -2,6 +2,15 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.4 — 2026-12-20
+
+- A reading needs a Khmer letter in every syllable: two hyphens in a row, or a sign alone, are refused, and a reading that changes nothing, such as a hyphen added after the last syllable, can no longer be saved.
+- The editor stays open after a reading is saved or removed.
+- The readings of a lemma are titled *Readings:*, with a saved reading last, in a dashed frame. The trash can shows only beside the saved reading, which is what it removes.
+- In the editor, the meanings and the line above them reach the right edge, and the frame is padded alike above and below. The diskette is the size of the icons beside it.
+- A pen in each row of *Corrections* opens the editor under the row, for a reading or a join, without the text having to hold the lemma.
+- The keyboard has a hyphen key, can be minimized to a round button that goes to any corner, and fades while the cursor is in no field.
+
 ## 1.3 — 2026-12-20
 
 - The Khmer keyboard types in whichever field has the cursor, the field of the editor included, which has a keyboard button of its own at its end. *Esc* closes the keyboard and leaves the editor open.

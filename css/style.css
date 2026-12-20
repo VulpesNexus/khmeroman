@@ -918,7 +918,10 @@ details.folded-section[open] .summary-chevron {
 .field-group { min-width: 0; }
 .field-help { font-size: 14px; color: var(--ink-muted); }
 .field-error { font-size: 14px; font-weight: 700; color: var(--ink); }
-.alternatives { display: flex; flex-wrap: wrap; gap: 8px; }
+.alternatives { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.alternatives .field-label { margin-right: 2px; }
+/* A reading saved here, among those of the dictionaries. */
+.alternatives .btn.is-own { border-style: dashed; border-color: var(--rule); }
 .alternatives .btn { font-size: 15px; }
 .alternatives .btn[aria-pressed="true"] { background: var(--selected-bg); border-color: var(--ink-strong); }
 .alternatives [lang="km"], .split-row { font-family: var(--font-khmer); }
@@ -1002,7 +1005,7 @@ p, li, .legend-note span { text-wrap: pretty; }
 .result-row { align-items: center; }
 .btn-copy { width: 38px; min-height: 38px; padding: 0; }
 .sys-name { font-size: 16px; font-weight: 700; }
-.meanings { margin-bottom: 16px; padding-top: 12px; border-top: 1px solid var(--border-subtle); font-family: var(--font-serif); font-size: 18px; line-height: 1.5; max-width: 68ch; }
+.meanings { margin-bottom: 16px; padding-top: 12px; border-top: 1px solid var(--border-subtle); font-family: var(--font-serif); font-size: 18px; line-height: 1.5; text-wrap: pretty; }
 .meanings .field-label { font-family: var(--font-sans); margin-bottom: 4px; }
 .meanings i { color: var(--ink-muted); margin-right: 8px; }
 .khmer-input { field-sizing: content; min-height: 3lh; max-height: 60vh; }
@@ -1120,3 +1123,28 @@ p, li, .legend-note span { text-wrap: pretty; }
 .field-wrap .field-input { flex: 1; min-width: 0; padding-right: 44px; }
 .field-wrap .field-kb { position: absolute; top: 50%; right: 5px; width: 34px; height: 34px; margin: -17px 0 0; }
 @media (hover: none) and (pointer: coarse) { .field-wrap .field-input { padding-right: 11px; } }
+
+/* The parts of the editor are spaced by the form, so that the last one leaves no margin of its own above the frame's edge. */
+.lemma-editor form { display: flex; flex-direction: column; gap: 16px; }
+.lemma-editor form > * { margin-bottom: 0; }
+
+/* The keyboard fades while nothing can be typed with it and the pointer is elsewhere. */
+.kb-panel { transition: opacity 0.2s ease; }
+.kb-panel.is-idle:not(:hover):not(:focus-within) { opacity: 0.45; }
+.kb-hyphen { width: 48px; }
+/* Folded, it is a round button that floats in a corner of the window. */
+.kb-fab { position: fixed; z-index: 5; left: 0; top: 0; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--rule); background: var(--bg-surface); color: var(--ink); box-shadow: var(--shadow-btn-hover); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; touch-action: none; transition: background-color 0.15s ease; }
+.kb-fab:hover { background: var(--hover-tint); }
+.kb-fab[hidden] { display: none; }
+@media (hover: none) and (pointer: coarse) { .kb-fab { display: none; } }
+@media (prefers-reduced-motion: reduce) { .kb-panel, .kb-fab { transition: none; } }
+
+/* The pen of a correction opens the editor under its row, the lemma standing alone. */
+/* As wide in every row, with or without a pen, so that the readings line up. */
+.corr-actions { display: inline-flex; justify-content: flex-end; gap: 2px; min-width: 78px; }
+@media (max-width: 720px) { .corr-actions { min-width: 90px; } }
+.corr-edit:disabled { opacity: 0.35; cursor: default; color: var(--ink-muted); background: transparent; border-color: transparent; }
+.corr-edit[aria-expanded="true"] { color: var(--ink); background: var(--selected-bg); border-color: var(--border-subtle); }
+.correction-editor { list-style: none; padding: 12px 0 16px; border-bottom: 1px solid var(--border-subtle); }
+.correction-editor .lemma-editor { margin-top: 0; }
+.icon-btn[hidden] { display: none; }

@@ -17,6 +17,7 @@
     done: () => icon(16, 2.25, '<polyline points="20 6 9 17 4 12"/>'),
     link: () => icon(13, 1.75, '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'),
     copy: () => icon(16, 1.75, '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+    pen: () => icon(16, 1.75, '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
     trash: () => icon(16, 1.75, '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'),
     cross: () => icon(16, 1.75, '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'),
     check: () => icon(14, 2.5, '<polyline points="20 6 9 17 4 12"/>'),
@@ -66,13 +67,19 @@
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => { if (!store.get("theme", null)) showTheme(e.matches ? "dark" : "light"); });
 
   // ---- Corrections, as data ----
-  const goodReading = r => /^[\u1780-\u17D3\u17DD\s,-]+$/u.test(r) && !!R.readWord("", r).ipa;
+  // What can be read at all: the test of what was saved before or comes from a file, which is never thrown away for
+  // being untidy.
+  const readable = r => /^[\u1780-\u17D3\u17DD\s,-]+$/u.test(r) && !!R.readWord("", r).ipa;
+  // A reading to save is syllables between hyphens, spaces, or commas, and each must hold a Khmer letter: two hyphens
+  // in a row, or a sign alone, are no reading. One hyphen may open or close it, as in the dictionaries, where it marks
+  // a form that joins to another word.
+  const goodReading = r => readable(r) && r.replace(/^-|-$/g, "").split(/,\s*|\s+|-/).every(p => /[\u1780-\u17B3]/.test(p));
   // An empty reading marks lemmas joined by hand: the dictionaries or the rules then read the whole.
   function cleanFixes(c) {
     const out = { words: {}, splits: {} }, khmer = /^[\u1780-\u17B3][\u1780-\u17D3\u17DD]*$/u;
     for (const [k, v] of Object.entries(c && c.words || {})) {
       const w = R.normalize(k), r = typeof v === "string" ? R.normalize(v).trim() : null;
-      if (khmer.test(w) && r !== null && (r === "" || goodReading(r))) out.words[w] = r;
+      if (khmer.test(w) && r !== null && (r === "" || readable(r))) out.words[w] = r;
     }
     for (const [k, v] of Object.entries(c && c.splits || {})) {
       const w = R.normalize(k), p = Array.isArray(v) && v.every(x => typeof x === "string") ? v.map(R.normalize) : [];
@@ -82,7 +89,8 @@
   }
   const size = c => Object.keys(c && c.words || {}).length + Object.keys(c && c.splits || {}).length;
 
-  let tokens = [], selected = -1;
+  // The lemma being edited: one of the text, by its place, or one of the list of corrections, by its letters.
+  let tokens = [], selected = -1, aside = null, editing = null;
   const online = $("online"), asked = new Set(), found = [];
   let waiting;
   let shown = new Set(store.get("shown", R.SYSTEMS.map(s => s.id)));
@@ -166,11 +174,17 @@
   });
 
   function update() {
+    // An editor open in the list of corrections outlives a change made elsewhere, with what was being typed.
+    const kept = aside, typing = kept !== null ? $("editReading")?.value : null;
     closeEditor(false);
     showLegacy();
     tokens = input.value.trim() ? R.romanize(input.value) : [];
     $("clearBtn").hidden = !input.value;
     render();
+    if (kept !== null && fixes.words[kept] !== undefined && $("correctionsDetails").open) {
+      openAside(kept, false);
+      if (aside !== null && typing != null) { $("editReading").value = typing; preview(); }
+    }
   }
 
   function render() {
@@ -351,9 +365,12 @@
     if (held) held.focus({ preventScroll: true });
   }
   function closeEditor(focus = true) {
-    const card = cardOf(selected);
+    const card = cardOf(selected), was = aside;
+    $("lemmaEditor")?.closest(".correction-editor")?.remove();
     $("lemmaEditor")?.remove();
-    selected = -1;
+    selected = -1; aside = null; editing = null;
+    syncPens();
+    if (was !== null) { if (focus) penOf(was)?.focus({ preventScroll: true }); return; }
     if (!card) return;
     card.classList.remove("is-selected");
     openerOf(+card.dataset.i).setAttribute("aria-expanded", "false");
@@ -367,6 +384,32 @@
     card.classList.add("is-selected");
     openerOf(i).setAttribute("aria-expanded", "true");
     grid.append($("editorTemplate").content.cloneNode(true));
+    fillEditor(t, i, focus);
+  }
+  // A lemma of the list of corrections, read by itself: what the pen of its row opens, under the row. There is one
+  // editor on the page, so opening a lemma in the breakdown closes this one, and the other way round.
+  const asLemma = w => R.romanize(w).find(x => x.type === "word" && x.text === w) || null;
+  const penOf = w => [...$("correctionsList").querySelectorAll(".corr-edit")].find(b => b.dataset.w === w);
+  function syncPens() {
+    for (const b of $("correctionsList").querySelectorAll(".corr-edit")) {
+      const above = selected >= 0 && tokens[selected]?.text === b.dataset.w;
+      b.disabled = above || !b.dataset.ok;
+      b.title = above ? "Open in the breakdown" : b.dataset.ok ? "Edit reading" : "Cannot be read alone";
+      b.setAttribute("aria-expanded", aside === b.dataset.w);
+    }
+  }
+  function openAside(w, focus = true) {
+    closeEditor(false);
+    const row = penOf(w)?.closest("li"), t = asLemma(w);
+    if (!row || !t) return;
+    aside = w;
+    const li = el("li", { className: "correction-editor" });
+    li.append($("editorTemplate").content.cloneNode(true));
+    row.after(li);
+    fillEditor(t, -1, focus);
+  }
+  function fillEditor(t, i, focus) {
+    editing = t;
     $("editorKhmer").textContent = t.text;
     // Where the lemma starts and ends may be a correction even when its reading is a guess.
     const how = fixes.words[t.text] === "" ? "Joined by you" : t.cut ? "Split by you" : "";
@@ -374,8 +417,11 @@
     const reading = $("editReading");
     reading.value = t.readings[0] || "";
     $("alternatives").hidden = t.readings.length < 2;
-    for (const r of t.readings) {
-      const b = el("button", { type: "button", className: "btn btn-sm btn-ghost" }, el("span", { lang: "km", textContent: r }), el("span", { lang: "km-Latn", textContent: P.convert(r, "tc") || "" }));
+    // The readings of the dictionaries come first, and a reading saved here last, with a dashed edge to tell it apart.
+    const own = fixes.words[t.text] || "";
+    for (const r of own ? [...t.readings.filter(x => x !== own), own] : t.readings) {
+      const b = el("button", { type: "button", className: "btn btn-sm btn-ghost" + (r === own ? " is-own" : "") }, el("span", { lang: "km", textContent: r }), el("span", { lang: "km-Latn", textContent: P.convert(r, "tc") || "" }));
+      if (r === own) b.title = "Saved reading";
       b.dataset.r = r;
       b.addEventListener("click", () => { reading.value = r; preview(); });
       $("alternatives").append(b);
@@ -396,9 +442,10 @@
       $("meanings").hidden = false;
       $("meanings").append(el("div", { className: "field-label", textContent: "About this letter" }), el("p", { textContent: G.LETTERS[t.text] }));
     }
-    $("resetBtn").hidden = !fixes.words[t.text];
 
-    const pieces = R.splitClusters(t.text), next = tokens[i + 1];
+    const pieces = R.splitClusters(t.text), next = i >= 0 ? tokens[i + 1] : null;
+    // Splitting and joining belong to a text: a lemma of the list stands alone.
+    $("splitBtn").hidden = $("joinBtn").hidden = i < 0;
     $("splitBtn").disabled = pieces.length < 2;
     $("splitBtn").addEventListener("click", e => {
       // Two pieces can be split in one place only.
@@ -419,36 +466,64 @@
     });
     $("joinBtn").disabled = !(next && next.type === "word");
     // The lemma made by a join takes the place of the first of the two, and the editor stays on it.
+    // After a join, a saved reading, or a removed one, the editor stays open on the lemma, so that the result can be seen.
+    // A saved reading can change how the text is cut, so the lemma is found again by its letters, the nearest to where
+    // it was; if it is gone, the focus goes to the card nearest that place.
+    const start = k => tokens.slice(0, k).reduce((n, x) => n + x.text.length, 0), was = i >= 0 ? start(i) : 0;
+    const stay = () => {
+      if (i < 0) {
+        if (fixes.words[t.text] !== undefined) { openAside(t.text); if (aside !== null) return null; }
+        return $("correctionsList").querySelector("button") || $("correctionsDetails").querySelector("summary");
+      }
+      // Nearest by its place in the text, in letters: cards before it may have been cut in two.
+      const near = ok => tokens.reduce((best, x, k) => ok(x) && (best < 0 || Math.abs(start(k) - was) < Math.abs(start(best) - was)) ? k : best, -1);
+      const same = near(x => x.type === "word" && x.text === t.text);
+      if (same >= 0) { openEditor(same); return null; }
+      return openerOf(near(x => x.type === "word"));
+    };
+    // The lemma made by a join takes the place of the first of the two.
     $("joinBtn").addEventListener("click", () => change(f => join(f, t, next), () => { if (tokens[i]?.type === "word") openEditor(i); return null; }));
     $("closeEditorBtn").addEventListener("click", () => closeEditor());
-    $("resetBtn").addEventListener("click", () => change(f => { delete f.words[t.text]; }));
+    $("resetBtn").addEventListener("click", () => change(f => { delete f.words[t.text]; }, stay));
     reading.addEventListener("input", preview);
     $("editorForm").addEventListener("submit", e => {
       e.preventDefault();
       const r = R.normalize(reading.value.trim());
-      if (goodReading(r)) change(f => { f.words[t.text] = r; });
+      if (goodReading(r) && !adds(t, r)) change(f => { f.words[t.text] = r; }, stay);
     });
     preview();
     placeEditor();
     keyboard.sync();
+    syncPens();
     if (focus) {
       // A touch keyboard would cover the editor, so the field takes the focus only where there is a pointer.
       (matchMedia("(hover: hover)").matches ? reading : $("closeEditorBtn")).focus({ preventScroll: true });
       $("lemmaEditor").scrollIntoView({ block: "nearest" });
     }
   }
+  // Whether a reading would add nothing: it is not one of the lemma's readings, and every system writes it as one of
+  // them, as a hyphen typed after the last syllable does.
+  function adds(t, r) {
+    const key = x => JSON.stringify(R.SYSTEMS.map(s => R.readWord(t.text, x)[s.id]));
+    return !t.readings.some(x => R.normalize(x) === r) && t.readings.some(x => key(x) === key(r));
+  }
   function preview() {
     const r = R.normalize($("editReading").value.trim()), bad = !!r && !goodReading(r);
-    const out = r && !bad ? R.readWord(tokens[selected].text, r) : r ? {} : tokens[selected].out;
+    const out = r && !bad ? R.readWord(editing.text, r) : r ? {} : editing.out;
     $("editReading").setAttribute("aria-invalid", bad);
     $("editError").hidden = !bad;
     // Saving a guess confirms it; saving what a dictionary already gives would change nothing.
-    const t = tokens[selected];
-    $("saveBtn").disabled = !r || bad || (r === R.normalize(t.readings[0] || "") && t.source !== "rules");
-    for (const b of $("alternatives").children) b.setAttribute("aria-pressed", b.dataset.r === r);
+    const t = editing;
+    $("saveBtn").disabled = !r || bad || adds(t, r) || (r === R.normalize(t.readings[0] || "") && t.source !== "rules");
+    for (const b of $("alternatives").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.r === r);
+    // The trash can removes the saved reading, so it shows only while that reading is the one in the field: beside a
+    // reading of the dictionaries it would seem to remove that one.
+    const own = fixes.words[t.text];
+    $("resetBtn").hidden = !own || r !== R.normalize(own);
     $("editorFields").replaceChildren(...R.SYSTEMS.map(s => el("div", { className: "field-group" }, el("span", { className: "field-label", textContent: s.name }), el("span", { className: "field-value", lang: "km-Latn", textContent: wrapped(s, out[s.id]) }))));
   }
   grid.addEventListener("keydown", e => { if (e.key === "Escape" && selected >= 0) { e.preventDefault(); closeEditor(); } });
+  $("correctionsList").addEventListener("keydown", e => { if (e.key === "Escape" && aside !== null) { e.preventDefault(); closeEditor(); } });
   addEventListener("resize", placeEditor);
 
   // ---- Changing corrections ----
@@ -504,7 +579,7 @@
     (focus ? focus() : openerOf(at) || grid.querySelector(".lemma-open"))?.focus({ preventScroll: !focus });
   }
   addEventListener("storage", e => {
-    if (e.key !== "khmeroman.corrections" || selected >= 0) return;
+    if (e.key !== "khmeroman.corrections" || selected >= 0 || aside !== null) return;
     fixes = cleanFixes(store.get("corrections", {}));
     R.setCorrections(fixes);
     update();
@@ -515,6 +590,8 @@
     $("correctionsCount").textContent = `(${all.length.toLocaleString("en")})`;
     $("exportBtn").disabled = !all.length;
     if (!$("correctionsDetails").open) return;
+    // The list is made anew, so an editor open in it is put back, with what was being typed.
+    const kept = aside, typing = kept !== null ? $("editReading")?.value : null;
     // Lemmas are set apart here, since a join or a split changes nothing else.
     const romanized = () => new Map(all.map(([, w]) => [w, R.partsFor(R.romanize(w), "wiktionary").map(p => p.gap ? " | " : p.s).join("")]));
     const now = romanized();
@@ -525,12 +602,27 @@
       const what = kind === "splits" ? fixes.splits[w].join(" | ") : w;
       const remove = el("button", { type: "button", className: "corr-remove", title: "Remove", "aria-label": `Remove the correction for ${w}` }, ICONS.trash());
       remove.addEventListener("click", () => change(f => { delete f[kind][w]; }, () => {
-        const left = $("correctionsList").querySelectorAll("button");
+        const left = $("correctionsList").querySelectorAll(".corr-remove:not(.corr-edit)");
         return left[Math.min(k, left.length - 1)] || $("correctionsDetails").querySelector("summary");
       }));
+      const actions = el("span", { className: "corr-actions" }, remove);
+      // A reading or a join can be edited where it is listed; a split names several lemmas, which the breakdown edits.
+      if (kind === "words") {
+        const pen = el("button", { type: "button", className: "corr-remove corr-edit", title: "Edit reading", "aria-label": `Edit the reading of ${w}`, "aria-expanded": "false" }, ICONS.pen());
+        pen.dataset.w = w;
+        if (asLemma(w)) pen.dataset.ok = "1";
+        pen.addEventListener("click", () => aside === w ? closeEditor() : openAside(w));
+        actions.prepend(pen);
+      }
       return el("li", { className: "correction-row" }, el("span", { className: "corr-khmer", lang: "km", textContent: what }),
-        el("s", { className: "corr-from", lang: "km-Latn", textContent: was.get(w) }), el("span", { className: "corr-to", lang: "km-Latn", textContent: now.get(w) }), remove);
+        el("s", { className: "corr-from", lang: "km-Latn", textContent: was.get(w) }), el("span", { className: "corr-to", lang: "km-Latn", textContent: now.get(w) }), actions);
     }));
+    syncPens();
+    if (kept !== null) {
+      aside = editing = null;
+      if (fixes.words[kept] !== undefined) openAside(kept, false);
+      if (aside !== null && typing != null) { $("editReading").value = typing; preview(); }
+    }
     if (!all.length) $("correctionsList").append(el("li", { className: "folded-note", textContent: "No corrections yet." }));
   }
   $("correctionsDetails").addEventListener("toggle", renderFixes);
