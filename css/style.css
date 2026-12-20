@@ -1128,16 +1128,13 @@ p, li, .legend-note span { text-wrap: pretty; }
 .lemma-editor form { display: flex; flex-direction: column; gap: 16px; }
 .lemma-editor form > * { margin-bottom: 0; }
 
-/* The keyboard fades while nothing can be typed with it and the pointer is elsewhere. */
-.kb-panel { transition: opacity 0.2s ease; }
-.kb-panel.is-idle:not(:hover):not(:focus-within) { opacity: 0.45; }
 .kb-hyphen { width: 48px; }
 /* Folded, it is a round button that floats in a corner of the window. */
 .kb-fab { position: fixed; z-index: 5; left: 0; top: 0; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--rule); background: var(--bg-surface); color: var(--ink); box-shadow: var(--shadow-btn-hover); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; touch-action: none; transition: background-color 0.15s ease; }
 .kb-fab:hover { background: var(--hover-tint); }
 .kb-fab[hidden] { display: none; }
 @media (hover: none) and (pointer: coarse) { .kb-fab { display: none; } }
-@media (prefers-reduced-motion: reduce) { .kb-panel, .kb-fab { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .kb-fab { transition: none; } }
 
 /* The pen of a correction opens the editor under its row, the lemma standing alone. */
 /* As wide in every row, with or without a pen, so that the readings line up. */

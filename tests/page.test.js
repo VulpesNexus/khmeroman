@@ -251,14 +251,6 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.deepEqual(await b.run(`(() => { const f = document.querySelector(".kb-fab"), r = f.getBoundingClientRect(); return [document.getElementById("keyboardPanel").hidden, f.hidden, document.documentElement.clientWidth - r.right, document.documentElement.clientHeight - r.bottom, document.querySelector(".field-kb").getAttribute("aria-pressed")]; })()`), [true, false, 16, 16, "true"]);
     await b.run(`document.querySelector(".kb-fab").click()`);
     assert.deepEqual(await b.run(`[document.getElementById("keyboardPanel").hidden, document.querySelector(".kb-fab").hidden]`), [false, true]);
-    // It fades while the cursor is in no field.
-    await b.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
-    // The fade is a transition: its end is waited for, up to three seconds.
-    const faded = to => b.run(`(async () => { for (let k = 0; k < 60; k++) { if (getComputedStyle(document.getElementById("keyboardPanel")).opacity === "${to}") return true; await new Promise(r => setTimeout(r, 50)); } return getComputedStyle(document.getElementById("keyboardPanel")).opacity; })()`);
-    await b.run(`document.getElementById("closeEditorBtn").focus()`);
-    assert.equal(await faded("0.45"), true);
-    await b.run(`document.getElementById("editReading").focus()`);
-    assert.equal(await faded("1"), true);
     await press("Escape", "Escape");
     // A saved reading leaves the editor open. It is listed last, marked, after those of the dictionaries, and the trash
     // can shows only while it is the reading in the field.
@@ -305,7 +297,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.run(`document.getElementById("saveBtn").click()`); await new Promise(r => setTimeout(r, 400));
     assert.deepEqual(await b.run(`[!!document.querySelector(".correction-editor #lemmaEditor"), ${saved}.words["រៀន"]]`), [true, "រៀ-នៈ"]);
     await b.run(`[...document.querySelectorAll(".lemma-open")].at(-1).click()`); await new Promise(r => setTimeout(r, 200));
-    assert.deepEqual(await b.run(`[document.querySelectorAll("#lemmaEditor").length, !!document.querySelector(".correction-editor"), ${pens}[0][1]]`), [1, false, true]);
+    assert.deepEqual(await b.run(`[document.querySelectorAll("#lemmaEditor").length, !!document.querySelector(".correction-editor"), ${pens}[0][1], [...document.querySelectorAll(".corr-edit")].find(x => x.dataset.w === "រៀន").title]`), [1, false, true, "Already open in the breakdown"]);
     await b.run(`document.getElementById("resetBtn").click()`); await new Promise(r => setTimeout(r, 400));
     assert.equal(await b.run(`document.activeElement !== document.body`), true);
     // Saved from the list, the reading of the dictionaries is no correction: the row goes, even when the text does not

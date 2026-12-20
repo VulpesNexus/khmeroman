@@ -32,11 +32,10 @@
     // Open means in use, shown or folded; shown means its keys are on the screen.
     const shown0 = () => !!panel && !panel.hidden;
     const opened = () => shown0() || folded;
-    const idle = () => { if (panel) panel.classList.toggle("is-idle", !typable(document.activeElement)); };
     // The button of the field the keyboard types in is the one held down, among those made after it opened too.
     const mark = () => { for (const b of document.querySelectorAll("[data-khmer-keyboard]")) b.setAttribute("aria-pressed", opened() && document.getElementById(b.dataset.khmerKeyboard) === target()); };
-    document.addEventListener("focusin", e => { if (typable(e.target)) { field = e.target; mark(); } idle(); });
-    document.addEventListener("focusout", () => setTimeout(() => { idle(); mark(); }));
+    document.addEventListener("focusin", e => { if (typable(e.target)) { field = e.target; mark(); } });
+    document.addEventListener("focusout", () => setTimeout(mark));
 
     function insert(text) {
       const input = target();
@@ -70,7 +69,7 @@
     function build() {
       const close = el("button", { type: "button", className: "icon-btn", title: "Close", innerHTML: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' });
       close.setAttribute("aria-label", "Close the keyboard");
-      const fold = el("button", { type: "button", className: "icon-btn", title: "Minimize", innerHTML: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="18" x2="18" y2="18"/></svg>' });
+      const fold = el("button", { type: "button", className: "icon-btn", title: "Minimize", innerHTML: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="12" x2="18" y2="12"/></svg>' });
       fold.setAttribute("aria-label", "Minimize the keyboard");
       const box = el("input", { type: "checkbox", checked: physical });
       const bar = el("div", { className: "kb-bar" }, el("span", { className: "kb-title", textContent: "Khmer keyboard" }),
@@ -170,7 +169,7 @@
     function minimize(on) {
       folded = on; panel.hidden = on; fab.hidden = !on;
       if (on) { show(sticky = 0); placeFab(); } else place();
-      mark(); idle(); target().focus();
+      mark(); target().focus();
     }
     // Where the panel is: a number of pixels, or the name of a spot, for each direction.
     const EDGE = 16, SNAP = 36;
@@ -189,7 +188,6 @@
       if (!panel) build();
       folded = false; fab.hidden = true;
       panel.hidden = !open;
-      idle();
       mark();
       if (open) place();
       if (open) target().focus(); else show(sticky = 0);

@@ -8,6 +8,7 @@ The page is released by every push to *main*. A version number moves when the pa
 - A reading saved from *Corrections* that is the dictionaries' own is not kept as a correction.
 - Corrections changed in another tab while an editor is open are taken in when it closes.
 - A screen reader is told when a reading is saved or removed.
+- The keyboard no longer fades while the cursor is in no field, and the line of its *Minimize* button sits at mid-height.
 
 ## 1.4 — 2026-12-20
 

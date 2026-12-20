@@ -407,7 +407,7 @@
     for (const b of $("correctionsList").querySelectorAll(".corr-edit")) {
       const above = selected >= 0 && tokens[selected]?.text === b.dataset.w;
       b.disabled = above || !b.dataset.ok;
-      b.title = above ? "Open in the breakdown" : b.dataset.ok ? "Edit reading" : "Cannot be read alone";
+      b.title = above ? "Already open in the breakdown" : b.dataset.ok ? "Edit reading" : "Cannot be read alone";
       b.setAttribute("aria-expanded", aside === b.dataset.w);
     }
   }
