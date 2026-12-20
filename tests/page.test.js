@@ -124,7 +124,9 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.equal(await b.run(first), "kaapuciə");
     assert.deepEqual(Object.keys((await b.run(saved)).words).sort(), ["កម្ពុជា", "ភាសា"].sort());
     await b.run(`location.reload()`).catch(() => {});
-    await new Promise(r => setTimeout(r, 2500));
+    // The page is waited for, not a fixed time: a busy machine loads it slowly.
+    for (let k = 0; k < 100; k++) { await new Promise(r => setTimeout(r, 100)); if (await b.run(`document.readyState === "complete" && !!document.querySelector("#sources li") && !!document.getElementById("khmerInput")`).catch(() => false)) break; }
+    await new Promise(r => setTimeout(r, 300));
     await b.type("កម្ពុជា");
     assert.equal(await b.run(first), "kaapuciə");
 
@@ -269,7 +271,14 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.deepEqual(await b.run(`[!!document.getElementById("lemmaEditor"), document.getElementById("editReading").value, ${saved}.words["ផ្សារ"] === undefined]`), [true, "ផ្សារ", true]);
     // The parts of the editor reach its right edge, and it is padded alike above and below.
     assert.deepEqual(await b.run(`(() => { const e = document.getElementById("lemmaEditor").getBoundingClientRect(), m = document.getElementById("meanings").getBoundingClientRect(), f = document.getElementById("editorFields").getBoundingClientRect(), t = document.querySelector(".editor-top").getBoundingClientRect(); return [Math.round(m.right - f.right), Math.round(t.right - m.right), Math.round((e.bottom - m.bottom) - (t.top - e.top))]; })()`), [0, 0, 0]);
-    // The forms that end in a hyphen, which the dictionaries hold, are not called mistakes.
+    // No reading the dictionaries hold is called a mistake: neither the forms that end in a hyphen or a dash, nor those
+    // written with Wiktionary's apostrophe, which may be typed too.
+    for (const w of ["ទូរទស្សន៍", "បុព្វ", "នគរ"]) {
+      await b.type(w); await b.run(pick(0));
+      assert.ok(await b.run(`document.getElementById("editError").hidden && [...document.querySelectorAll("#alternatives button")].every(x => { x.click(); return document.getElementById("editError").hidden && x.getAttribute("aria-pressed") === "true"; })`), w);
+    }
+    await b.type("ទូរទស្សន៍"); await b.run(pick(0));
+    assert.deepEqual(await typed("ទូ-រ’-ទ័ស"), [false, true]);
     await b.type("សុខ"); await b.run(pick(0));
     assert.ok(await b.run(`[...document.querySelectorAll("#alternatives button")].every(x => { x.click(); return document.getElementById("editError").hidden; })`));
     // A saved reading that changes how the text is cut leaves the editor on the lemma it was saved for.
@@ -299,6 +308,32 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.deepEqual(await b.run(`[document.querySelectorAll("#lemmaEditor").length, !!document.querySelector(".correction-editor"), ${pens}[0][1]]`), [1, false, true]);
     await b.run(`document.getElementById("resetBtn").click()`); await new Promise(r => setTimeout(r, 400));
     assert.equal(await b.run(`document.activeElement !== document.body`), true);
+    // Saved from the list, the reading of the dictionaries is no correction: the row goes, even when the text does not
+    // hold the lemma, the focus stays in the list, and a screen reader is told.
+    await b.type("រៀន"); await b.run(pick(0)); await typed("រៀ-ន");
+    await b.run(`document.getElementById("saveBtn").click()`); await new Promise(r => setTimeout(r, 400));
+    await b.type("ក");
+    await b.run(`[...document.querySelectorAll(".corr-edit")].find(x => x.dataset.w === "រៀន").click()`); await new Promise(r => setTimeout(r, 200));
+    await typed("រៀន");
+    await b.run(`document.getElementById("saveBtn").click()`); await new Promise(r => setTimeout(r, 400));
+    assert.deepEqual(await b.run(`[${saved}.words["រៀន"] === undefined, !!document.getElementById("lemmaEditor"), document.activeElement.closest("#correctionsDetails") !== null, document.getElementById("editLive").textContent]`), [true, false, true, "Saved reading removed."]);
+    // A correction that keeps its lemma apart in the text on the screen is not dropped for reading as the dictionaries do.
+    await b.type("កាន់"); await b.run(pick(0)); await typed("កន");
+    await b.run(`document.getElementById("saveBtn").click()`); await new Promise(r => setTimeout(r, 400));
+    await b.type("ទៅកាន់");
+    const cards = await b.run(L);
+    await b.run(`[...document.querySelectorAll(".corr-edit")].find(x => x.dataset.w === "កាន់").click()`); await new Promise(r => setTimeout(r, 200));
+    await typed("កាន់");
+    await b.run(`document.getElementById("saveBtn").click()`); await new Promise(r => setTimeout(r, 400));
+    assert.deepEqual(await b.run(L), cards);
+    // Corrections changed in another tab while an editor is open are taken in when it closes, and the focus is kept.
+    await b.type("ទៅ"); await b.run(pick(0));
+    const old = await b.run(`document.querySelector(".lemma-card .lemma-readings").textContent`);
+    await b.run(`localStorage.setItem("khmeroman.corrections", JSON.stringify({ words: { "ទៅ": "តូវ" }, splits: {} })); dispatchEvent(new StorageEvent("storage", { key: "khmeroman.corrections" }))`);
+    assert.equal(await b.run(`document.getElementById("editReading").value`), "ទៅ");
+    await b.run(`document.getElementById("closeEditorBtn").click()`); await new Promise(r => setTimeout(r, 400));
+    assert.deepEqual(await b.run(`[document.querySelector(".lemma-card .lemma-readings").textContent !== ${JSON.stringify(old)}, document.activeElement.className]`), [true, "lemma-open"]);
+    await b.run(`localStorage.setItem("khmeroman.corrections", JSON.stringify({ words: {}, splits: {} })); dispatchEvent(new StorageEvent("storage", { key: "khmeroman.corrections" }))`);
     await b.run(`document.getElementById("closeEditorBtn")?.click(); document.getElementById("correctionsDetails").open = false`);
     await b.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     // Text typed with a legacy font is offered for conversion, with its layout named, and never converted unasked.

@@ -2,6 +2,13 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.5 — 2026-12-20
+
+- The editor accepts the signs of Wiktionary's respellings: the apostrophe after a consonant said with a weak vowel, the glottal stop ʔ, and the dash that ends a joining form. No reading of the dictionaries is called a mistake any more.
+- A reading saved from *Corrections* that is the dictionaries' own is not kept as a correction.
+- Corrections changed in another tab while an editor is open are taken in when it closes.
+- A screen reader is told when a reading is saved or removed.
+
 ## 1.4 — 2026-12-20
 
 - A reading needs a Khmer letter in every syllable: two hyphens in a row, or a sign alone, are refused, and a reading that changes nothing, such as a hyphen added after the last syllable, can no longer be saved.
