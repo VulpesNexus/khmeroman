@@ -2,6 +2,12 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.3 — 2026-12-20
+
+- The Khmer keyboard types in whichever field has the cursor, the field of the editor included, which has a keyboard button of its own at its end. *Esc* closes the keyboard and leaves the editor open.
+- A sign beside a card stands midway between it and the next card, so its focus ring no longer runs over either.
+- Opening a lemma with a click no longer draws the focus ring of the *Tab* key around the editor's field.
+
 ## 1.2 — 2026-12-20
 
 - The offer to convert legacy text says "a legacy (pre-Unicode) font", and its button is an icon with its purpose in the tooltip, like the other buttons.

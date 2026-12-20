@@ -44,10 +44,14 @@
   const count = (n, one, many) => n.toLocaleString("en") + " " + (n === 1 ? one : many);
   const wrapped = (s, text, otherwise = "—") => text ? (s.wrap || "") + text + (s.wrap || "") : otherwise;
 
-  window.KhmerKeyboard.start({ input, button: $("keyboardBtn"), load: () => store.get("ownKeys", false), save: v => store.set("ownKeys", v) });
+  const keyboard = window.KhmerKeyboard.start({ input, load: () => store.get("ownKeys", false), save: v => store.set("ownKeys", v) });
 
   // ---- Theme ----
   const root = document.documentElement;
+  // The focus ring of a text field is for whoever moves with the Tab key: a click that puts the cursor there does not draw it.
+  // Any key pressed outside a text field counts too, such as Enter on a card.
+  addEventListener("keydown", e => { if (e.key === "Tab" || !e.target.matches?.("input:not([type=checkbox]), textarea") && !["Shift", "Control", "Alt", "Meta", "AltGraph"].includes(e.key)) root.dataset.keys = "1"; }, true);
+  addEventListener("pointerdown", () => { delete root.dataset.keys; }, true);
   function showTheme(t) {
     root.setAttribute("data-theme", t);
     $("themeLabel").textContent = t === "dark" ? "Light" : "Dark";
@@ -426,6 +430,7 @@
     });
     preview();
     placeEditor();
+    keyboard.sync();
     if (focus) {
       // A touch keyboard would cover the editor, so the field takes the focus only where there is a pointer.
       (matchMedia("(hover: hover)").matches ? reading : $("closeEditorBtn")).focus({ preventScroll: true });

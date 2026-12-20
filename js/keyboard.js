@@ -1,7 +1,8 @@
 /*
  * A Khmer keyboard on the screen, for a desktop without one: the NiDA layout, as "Khmer (NIDA)" in the keyboard data of
- * Unicode CLDR 42 (Unicode License). Keys insert at the cursor of the text box. On request, the keys of the physical
- * keyboard type the same letters while the panel is open.
+ * Unicode CLDR 42 (Unicode License). Keys insert at the cursor of the field last typed in, the text box or any other
+ * field of the page. On request, the keys of the physical keyboard type the same letters while the panel is open.
+ * Any button that names a field in data-khmer-keyboard opens it for that field.
  */
 (function (root) {
   "use strict";
@@ -17,16 +18,27 @@
   // A mark that sits on a consonant is shown on a dotted circle.
   const shown = t => NAMES[t] || (/^\p{M}/u.test(t) ? "\u25CC" + t : t);
 
-  function start({ input, button, load, save }) {
+  function start({ input, load, save }) {
     const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
     let panel = null, layer = 0, sticky = 0, physical = load() === true;
     const keys = new Map();
+    // The field the keys type in: the last one that had the cursor, or the text box once that field is gone.
+    const typable = n => (n instanceof HTMLTextAreaElement || n instanceof HTMLInputElement && /^(text|search)$/.test(n.type)) && !n.readOnly && !n.disabled;
+    let field = input;
+    // The page builds its editor anew when the text or a setting changes: the field of the same name takes over.
+    const target = () => field.isConnected ? field : (field = field.id && document.getElementById(field.id) || input);
+    const opened = () => !!panel && !panel.hidden;
+    // The button of the field the keyboard types in is the one held down, among those made after it opened too.
+    const mark = () => { for (const b of document.querySelectorAll("[data-khmer-keyboard]")) b.setAttribute("aria-pressed", opened() && document.getElementById(b.dataset.khmerKeyboard) === target()); };
+    document.addEventListener("focusin", e => { if (typable(e.target)) { field = e.target; mark(); } });
 
     function insert(text) {
+      const input = target();
       input.setRangeText(text, input.selectionStart, input.selectionEnd, "end");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     }
     function erase() {
+      const input = target();
       if (input.selectionStart === input.selectionEnd) {
         if (!input.selectionStart) return;
         // One code point at a time, as Khmer keyboards do: a wrong vowel goes without its consonant.
@@ -67,7 +79,7 @@
       document.body.append(panel);
       show(0);
 
-      // The text box keeps the focus, and its cursor, while the mouse works the keys.
+      // The field keeps the focus, and its cursor, while the mouse works the keys.
       panel.addEventListener("pointerdown", e => { if (e.target.closest(".kb-key")) e.preventDefault(); });
       panel.addEventListener("click", e => {
         const b = e.target.closest(".kb-key");
@@ -79,7 +91,7 @@
         if (sticky) show(sticky = 0);
       });
       close.addEventListener("click", () => toggle(false));
-      box.addEventListener("change", () => { physical = box.checked; save(physical); input.focus(); });
+      box.addEventListener("change", () => { physical = box.checked; save(physical); target().focus(); });
       // Moved by its bar, and kept inside the window. Let go near an edge, a corner, or the middle, it snaps there
       // and stays there when the window changes size. Its place is set in pixels from the start: a place given by
       // a transform would jump at the first move.
@@ -122,16 +134,26 @@
     function toggle(open = !panel || panel.hidden) {
       if (!panel) build();
       panel.hidden = !open;
-      button.setAttribute("aria-pressed", open);
+      mark();
       if (open) place();
-      if (open) input.focus(); else show(sticky = 0);
+      if (open) target().focus(); else show(sticky = 0);
     }
-    button.addEventListener("click", () => toggle());
+    // A button opens the keyboard for its field, moves an open keyboard to its field, and closes it when it is there already.
+    document.addEventListener("click", e => {
+      const b = e.target.closest?.("[data-khmer-keyboard]"), to = b && document.getElementById(b.dataset.khmerKeyboard);
+      if (!b) return;
+      const here = !to || to === target();
+      if (to) field = to;
+      if (opened() && !here) { target().focus(); return mark(); }
+      toggle();
+    });
 
     const held = e => e.getModifierState("AltGraph") || e.ctrlKey && e.altKey ? 2 : e.shiftKey ? 1 : 0;
-    input.addEventListener("keydown", e => {
-      if (!panel || panel.hidden) return;
-      if (e.key === "Escape") return toggle(false);
+    // Heard before the page does, so that Esc closes the keyboard and leaves what lies under it open.
+    document.addEventListener("keydown", e => {
+      if (!opened()) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); return toggle(false); }
+      if (!typable(e.target)) return;
       if (!physical || e.isComposing) return;
       if (!sticky) show(held(e));
       const n = sticky || held(e);
@@ -146,8 +168,9 @@
       b.classList.add("is-down");
       setTimeout(() => b.classList.remove("is-down"), 120);
       if (sticky) show(sticky = 0);
-    });
-    input.addEventListener("keyup", e => { if (panel && !panel.hidden && physical && !sticky) show(held(e)); });
+    }, true);
+    document.addEventListener("keyup", e => { if (opened() && typable(e.target) && physical && !sticky) show(held(e)); }, true);
+    return { sync: mark };
   }
 
   root.KhmerKeyboard = { ROWS, SPACE, start };

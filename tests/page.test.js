@@ -185,8 +185,53 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.equal(await b.run(`document.getElementById("khmerInput").value`), "ខ្មែរក");
     await key("⌫");
     assert.equal(await b.run(`document.getElementById("khmerInput").value`), "ខ្មែរ");
-    await press("Escape", "Escape");
+    // The keyboard types in the field that has the cursor. The button inside the editor's field closes a keyboard that
+    // is there already and opens it there again, and Esc then closes the keyboard and leaves the editor open.
+    await b.run(pick(0));
+    await b.run(`document.getElementById("editReading").focus(); document.querySelector(".field-kb").click()`);
     assert.equal(await b.run(`document.getElementById("keyboardPanel").hidden`), true);
+    await b.run(`document.getElementById("khmerInput").focus(); document.querySelector(".field-kb").click()`);
+    assert.deepEqual(await b.run(`[document.activeElement.id, document.getElementById("keyboardPanel").hidden, document.querySelector(".field-kb").getAttribute("aria-pressed")]`), ["editReading", false, "true"]);
+    await b.run(`document.getElementById("editReading").value = ""`);
+    for (const t of ["ខ", "◌្", "ម"]) await key(t);
+    await press("KeyK", "k");
+    assert.deepEqual(await b.run(`[document.getElementById("editReading").value, document.getElementById("khmerInput").value]`), ["ខ្មក", "ខ្មែរ"]);
+    // The text stops short of the button, which sits inside the field.
+    assert.ok(await b.run(`(() => { const f = document.getElementById("editReading"), k = document.querySelector(".field-kb"), r = f.getBoundingClientRect(), q = k.getBoundingClientRect(); return getComputedStyle(k).display === "none" || q.right <= r.right && q.left >= r.right - parseFloat(getComputedStyle(f).paddingRight); })()`));
+    await press("Escape", "Escape");
+    assert.deepEqual(await b.run(`[document.getElementById("keyboardPanel").hidden, !!document.getElementById("lemmaEditor"), document.getElementById("keyboardBtn").getAttribute("aria-pressed")]`), [true, true, "false"]);
+    // The Tab key draws the ring of the editor's field.
+    await press("Tab", "Tab");
+    await b.run(`document.getElementById("editReading").focus()`);
+    assert.equal(await b.run(`getComputedStyle(document.getElementById("editReading")).outlineStyle`), "solid");
+    await b.run(`document.getElementById("closeEditorBtn").click()`);
+    // A sign beside a card stands midway between it and the next one.
+    await b.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+    await b.type("ទៅផ្សារ។ ស");
+    assert.deepEqual(await b.run(`(() => { const m = document.querySelector(".lemma-mark").getBoundingClientRect(), g = document.querySelector(".lemma-group"); return [m.left - g.firstElementChild.getBoundingClientRect().right, g.nextElementSibling.getBoundingClientRect().left - m.right]; })()`), [5, 5]);
+    // A click that opens the editor puts the cursor in its field without the ring, even after the Tab key was used.
+    await press("Tab", "Tab");
+    const at = await b.run(`(() => { const r = document.querySelector(".lemma-open").getBoundingClientRect(); return [r.left + 20, r.top + 20]; })()`);
+    for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: at[0], y: at[1], button: "left", clickCount: 1 });
+    await new Promise(r => setTimeout(r, 300));
+    assert.deepEqual(await b.run(`[document.activeElement.id, getComputedStyle(document.activeElement).outlineStyle]`), ["editReading", "none"]);
+    // An open keyboard moves to the field whose button is pressed, and that button alone is held down. When the page
+    // builds the editor anew, the keyboard goes on typing in its field.
+    await b.run(`document.getElementById("khmerInput").focus(); document.getElementById("keyboardBtn").click()`);
+    await b.run(`document.querySelector(".field-kb").click()`);
+    assert.deepEqual(await b.run(`[document.getElementById("keyboardPanel").hidden, document.activeElement.id, document.querySelector(".field-kb").getAttribute("aria-pressed"), document.getElementById("keyboardBtn").getAttribute("aria-pressed")]`), [false, "editReading", "true", "false"]);
+    await b.run(`document.getElementById("editReading").value = ""`);
+    await key("ក");
+    await b.run(`document.querySelector(".systems-bar input[type=checkbox]").click()`); await new Promise(r => setTimeout(r, 300));
+    await key("ខ");
+    assert.deepEqual(await b.run(`[document.getElementById("editReading").value, document.getElementById("khmerInput").value, document.querySelector(".field-kb").getAttribute("aria-pressed")]`), ["កខ", "ទៅផ្សារ។ ស", "true"]);
+    await b.run(`document.querySelector(".systems-bar input[type=checkbox]").click()`); await new Promise(r => setTimeout(r, 300));
+    // Esc closes the keyboard first, wherever the cursor is, and the editor stays.
+    await b.run(`document.getElementById("closeEditorBtn").focus()`);
+    await press("Escape", "Escape");
+    assert.deepEqual(await b.run(`[document.getElementById("keyboardPanel").hidden, !!document.getElementById("lemmaEditor")]`), [true, true]);
+    await b.run(`document.getElementById("closeEditorBtn").click()`);
+    await b.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     // Text typed with a legacy font is offered for conversion, with its layout named, and never converted unasked.
     await b.type("GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar");
     assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), false);
