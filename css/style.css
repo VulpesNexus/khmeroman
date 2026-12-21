@@ -1188,6 +1188,10 @@ p, li, .legend-note span { text-wrap: pretty; }
   .how-list .whole, .how-block code, .solid { white-space: normal; }
   .site-header, .brand, .header-controls, .systems-bar, .card-header { flex-wrap: wrap; }
   .lemma-card, .lemma-card:has(.lemma-meaning) { min-width: 0; }
+  .kb-panel * { min-width: auto; overflow-wrap: normal; }   /* the keys keep their size, and the keyboard scrolls sideways */
+  .kb-panel .kb-key { min-width: 16px; flex-shrink: 0; }
+  .kb-row { justify-content: safe center; }
+  .results-box { overflow-x: auto; }
   .brand, .wordmark { width: 100%; }
   .km { display: block; width: 100%; max-width: 182px; }   /* its width at 34 px of height */
   .wordmark svg { display: block; width: 100%; height: auto; }

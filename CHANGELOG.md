@@ -2,7 +2,7 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
-## 1.6 — 2026-12-21
+## 1.6 — 2026-12-22
 
 - *About* has a section on Khmer before Unicode: what text typed with a legacy font is, and what the page does with it.
 - *Sources* spans the page like *Relevant Projects*, and the section on Google Translate takes its former place. Its seven sources stand on three rows, with shorter notes and the date of the Wiktionary copy in figures. *Before Unicode* says that the page needs a line or more of text to recognize a legacy font.
@@ -10,6 +10,8 @@ The page is released by every push to *main*. A version number moves when the pa
 - The online look-up follows the network: without a connection its tick is grayed and keeps its choice, and when wiktionary.org cannot be reached the line under it says so.
 - *About* is regrouped: *The Five Systems* spans the page, and how readings are found has a section of its own.
 - The title of the page is written with a colon.
+- The hint in the empty text box is in Khmer and in English, and says to enter text, since it can be typed as well as pasted.
+- At extreme zoom, text wraps, the page's parts stack, and nothing is cut off out of reach.
 - A new wordmark and a new icon. Pointing at the wordmark, or clicking it, rewrites it by hand in Latin script.
 
 ## 1.5 — 2026-12-20

@@ -30,6 +30,10 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
       await b.send("Emulation.setDeviceMetricsOverride", { width, height: 600, deviceScaleFactor: 1, mobile: true });
       const z = await b.run(`(() => { const r = s => document.querySelector(s).getBoundingClientRect(), l = r("#wordmark svg"), h = r("#systemsHelp"), p = r(".results-panel"); return { logo: l.width > 40 && l.height > 8 && l.right <= innerWidth, help: h.left >= p.left && h.right <= p.right, page: document.documentElement.scrollWidth <= width }; })()`.replace("<= width", "<= " + width));
       assert.deepEqual(z, { logo: true, help: true, page: true }, "at " + width + " px");
+      // The keys of the keyboard keep a size that shows their sign; the panel scrolls sideways to them.
+      await b.run(`document.getElementById("keyboardBtn").click()`);
+      assert.ok(await b.run(`(p => { const k = [...p.querySelectorAll(".kb-key")].map(e => e.getBoundingClientRect()); return Math.min(...k.map(r => r.width)) >= 15 && Math.min(...k.map(r => r.left)) >= p.getBoundingClientRect().left; })(document.querySelector(".kb-panel"))`), "keys at " + width + " px");
+      await b.run(`document.getElementById("keyboardBtn").click()`);
     }
     await b.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
     assert.deepEqual(await rows(), [2, 2, 3]);
