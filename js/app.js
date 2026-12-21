@@ -693,6 +693,9 @@
   function showNetwork() {
     const on = online.checked && connected();
     online.disabled = !connected();
+    // A control grayed because of the network says so where the pointer rests: on its label, since a disabled box
+    // shows no tooltip of its own in every browser.
+    online.closest("label").title = connected() ? "" : "Unavailable: no network connection";
     $("network").replaceChildren(on ? ICONS.globe() : ICONS.shield(), on ? "Online look-up enabled" : "Offline");
     $("network").title = on ? "Components of your text are looked up on wiktionary.org" : connected() ? "Nothing you type leaves this page" : "No network connection: nothing can leave this page";
     const help = !connected() ? "No network connection. " + COPY : unreached && online.checked ? "wiktionary.org could not be reached. " + COPY : HELP;

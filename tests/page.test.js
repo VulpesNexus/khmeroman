@@ -75,8 +75,9 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.run(`Object.defineProperty(navigator, "onLine", { get: () => window.cut !== true, configurable: true }); window.cut = true; dispatchEvent(new Event("offline")); document.getElementById("khmerInput").dispatchEvent(new Event("input"))`); await new Promise(r => setTimeout(r, 1200));
     assert.deepEqual(await b.run(`[document.getElementById("online").disabled, document.getElementById("online").checked, ${text("network")}, sent.length - ${sentBefore}]`), [true, true, "Offline", 0]);
     assert.match(await b.run(text("onlineHelp")), /^No network connection\. The built-in copy is used/);
+    assert.equal(await b.run(`document.getElementById("online").closest("label").title`), "Unavailable: no network connection");
     await b.run(`window.cut = false; dispatchEvent(new Event("online"))`);
-    assert.deepEqual(await b.run(`[document.getElementById("online").disabled, ${text("network")}]`), [false, "Online look-up enabled"]);
+    assert.deepEqual(await b.run(`[document.getElementById("online").disabled, ${text("network")}, document.getElementById("online").closest("label").title]`), [false, "Online look-up enabled", ""]);
     await b.run(`window.down = false; document.getElementById("khmerInput").dispatchEvent(new Event("input"))`); await new Promise(r => setTimeout(r, 1400));
     assert.deepEqual(await b.run(`[...document.querySelectorAll(".lemma-meaning")].at(-1).textContent`), "made-up word");
     assert.match(await b.run(text("onlineHelp")), /^Sends components of your text to wiktionary\.org/);
