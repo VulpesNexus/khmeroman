@@ -26,6 +26,7 @@
   --selected-bg: #f3eff2;
   --radius-card: 17px;
   --radius-btn: 7px;
+  --radius-inner: 7px;   /* a frame inside a card: its corner follows the card's, smaller */
   --radius-badge: 5px;
   --radius-check: 4px;
   --font-serif: 'Cambo', 'Noto Serif Khmer', 'Tinos', Georgia, serif;
@@ -380,7 +381,7 @@ body {
 /* Results List */
 .results-box {
   background: var(--bg-surface);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-inner);
   border: 1px solid var(--border-subtle);
   overflow: hidden;
 }
@@ -1161,3 +1162,6 @@ p, li, .legend-note span { text-wrap: pretty; }
 .correction-editor { list-style: none; padding: 12px 0 16px; border-bottom: 1px solid var(--border-subtle); }
 .correction-editor .lemma-editor { margin-top: 0; }
 .icon-btn[hidden] { display: none; }
+/* The grip of the text box sits in the card's corner, as far from its right edge as from its bottom edge (12 px), so
+   that it points along the corner's own diagonal. The text keeps its place. */
+.input-card .khmer-input { display: block; width: calc(100% + 9px); margin: 0 -9px -7px 0; padding: 0 9px 7px 0; min-height: calc(3lh + 14px); }
