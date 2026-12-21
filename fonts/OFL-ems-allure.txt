@@ -1,3 +1,5 @@
+Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura)
+
 EMS Allure, a single-stroke font created by Sheldon B. Michaels (SVG font conversion by Windell H. Oskay),
 a derivative of Allura, designed by Rob Leuschke, TypeSETit (http://www.typesetit.com).
 The handwriting of the wordmark (js/wordmark.js) is a modified drawing of nine of its letters.

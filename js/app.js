@@ -132,7 +132,9 @@
   });
   // A name breaks between its words only: in a narrow column, "line-breaking" would otherwise break at its hyphen.
   const out = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, ...text.split(" ").flatMap((w, k) => [k ? " " : "", el("span", { className: "whole", textContent: w })]));
-  const source = (links, note) => $("sources").append(el("li", {}, ...links, el("span", { className: "source-note", textContent: note })));
+  // The name of a license does not break at its hyphen in a narrow column.
+  const whole = note => note.split(/(CC BY(?:-SA)? \d\.\d|LGPL \d\.\d)/).map((t, k) => k % 2 ? el("span", { className: "whole", textContent: t }) : t);
+  const source = (links, note) => $("sources").append(el("li", {}, ...links, el("span", { className: "source-note" }, ...whole(note))));
   // Two to a row, then three: the order of the rows is set here, and a source the list does not name comes after them.
   const ORDER = ["wiktionary", "chuon-nath", "google", "frequencies", "names"], place = s => (ORDER.indexOf(s.id) + 1) || ORDER.length + 1;
   for (const s of [...R.sources].sort((a, b) => place(a) - place(b))) {
