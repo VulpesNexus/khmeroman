@@ -6,6 +6,7 @@ The page is released by every push to *main*. A version number moves when the pa
 
 - *About* has a section on Khmer before Unicode: what text typed with a legacy font is, and what the page does with it.
 - *Sources* spans the page like *Relevant Projects*, and the section on Google Translate takes its former place.
+- The online look-up follows the network: without a connection its tick is grayed and keeps its choice, and when wiktionary.org cannot be reached the line under it says so.
 - The title of the page is written with a colon.
 
 ## 1.5 — 2026-12-20

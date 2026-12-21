@@ -683,22 +683,35 @@
   const toText = html => new DOMParser().parseFromString(html, "text/html").body.textContent;
   online.checked = store.get("online", false) === true;
   const since = R.sources.find(s => s.id === "wiktionary")?.date || "";
+  // The look-up follows the network. Without a connection the tick is grayed, its choice kept for when the connection
+  // is back, and nothing is tried. With one, a look-up can still fail (the site is down, or a firewall or an extension
+  // stops the request, which a page cannot tell apart): the line under the tick then says so, and the page goes on with
+  // its built-in copy. The browser knows for certain only when there is no connection at all.
+  const HELP = $("onlineHelp").textContent, COPY = HELP.slice(HELP.indexOf("Without it, ") + 12).replace(/^./, c => c.toUpperCase());
+  let unreached = false;
+  const connected = () => navigator.onLine !== false;
   function showNetwork() {
-    $("network").replaceChildren(online.checked ? ICONS.globe() : ICONS.shield(), online.checked ? "Online look-up enabled" : "Offline");
-    $("network").title = online.checked ? "Components of your text are looked up on wiktionary.org" : "Nothing you type leaves this page";
+    const on = online.checked && connected();
+    online.disabled = !connected();
+    $("network").replaceChildren(on ? ICONS.globe() : ICONS.shield(), on ? "Online look-up enabled" : "Offline");
+    $("network").title = on ? "Components of your text are looked up on wiktionary.org" : connected() ? "Nothing you type leaves this page" : "No network connection: nothing can leave this page";
+    const help = !connected() ? "No network connection. " + COPY : unreached && online.checked ? "wiktionary.org could not be reached. " + COPY : HELP;
+    if ($("onlineHelp").textContent !== help) $("onlineHelp").textContent = help;
   }
   showNetwork();
-  online.addEventListener("change", () => { store.set("online", online.checked); showNetwork(); lookLater(); });
-  // Waits for a pause in the typing. Any failure is silent: the page is then as it would be offline.
+  online.addEventListener("change", () => { store.set("online", online.checked); unreached = false; showNetwork(); lookLater(); });
+  for (const e of ["online", "offline"]) addEventListener(e, () => { unreached = false; showNetwork(); lookLater(); });
+  // Waits for a pause in the typing.
   function lookLater() {
     clearTimeout(waiting);
-    if (online.checked) waiting = setTimeout(look, 900);
+    if (online.checked && connected()) waiting = setTimeout(look, 900);
   }
   async function look() {
     const ask = [...new Set(tokens.filter(t => t.type === "word" && !asked.has(t.text)).map(t => t.text))].slice(0, 50);
     if (!ask.length) return;
     ask.forEach(w => asked.add(w));
-    try { found.push(...await window.KhmerOnline.lookup(ask, toText, w => !!R.articleOf(w), since)); } catch { ask.forEach(w => asked.delete(w)); return; }
+    try { found.push(...await window.KhmerOnline.lookup(ask, toText, w => !!R.articleOf(w), since)); } catch { ask.forEach(w => asked.delete(w)); unreached = true; showNetwork(); return; }
+    if (unreached) { unreached = false; showNetwork(); }
     showFound();
     lookLater();
   }

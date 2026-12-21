@@ -1002,6 +1002,9 @@ p, li, .legend-note span { text-wrap: pretty; }
 .how-list .whole { white-space: nowrap; }
 .how-list.related { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 32px; }
 .online { margin-top: 16px; }
+/* Without a network connection the tick cannot be changed. */
+.sys-check:has(input:disabled) { cursor: default; color: var(--ink-muted); }
+.sys-check input:disabled + .check-box { opacity: 0.5; }
 .input-card .card-header { margin-bottom: 10px; padding-bottom: 10px; min-height: 45px; border-bottom: 1px solid var(--border-subtle); }
 .icon-btn { appearance: none; background: none; border: 1px solid transparent; border-radius: var(--radius-btn); width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-muted); cursor: pointer; transition: color 0.15s ease, background-color 0.15s ease; }
 .icon-btn:hover { color: var(--ink); background: var(--hover-tint); border-color: var(--border-subtle); }

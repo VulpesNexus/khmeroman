@@ -56,7 +56,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     for (let k = 0; k < 6; k++) assert.ok(await b.run(`(() => { document.querySelectorAll(".lemma-mark")[${k}].focus(); const r = document.activeElement.querySelector(".tip").getBoundingClientRect(); return r.width > 50 && r.left >= 0 && r.right <= innerWidth && ${fits}; })()`), "sign " + k);
     await b.type("កម្ពុជា");
 
-    // The online look-up: off until asked for, then only for lemmas the copy lacks, and silent when it fails.
+    // The online look-up: off until asked for, then only for lemmas the copy lacks; a failure is said under the tick.
     await b.run(`window.sent = []; window.fetch = async u => { sent.push(decodeURIComponent(String(u)).replaceAll("+", " ")); if (window.down) throw new Error("offline");
       const j = x => ({ ok: true, json: async () => x }), t = "ឆ្លុបឃ្លា";
       return String(u).includes("api.php") ? j({ query: { pages: [{ title: t, revisions: [{ timestamp: "2099-01-01T00:00:00Z", slots: { main: { content: "==Khmer==\\n{{km-IPA|ឆ្លប-ឃ្លា}}\\n" } } }] },
@@ -69,8 +69,17 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.run(`window.down = true; document.getElementById("online").click()`); await new Promise(r => setTimeout(r, 1200));
     assert.equal(await b.run(`document.querySelectorAll(".article-link").length`), 1);
     assert.equal(await b.run(text("network")), "Online look-up enabled");
+    assert.match(await b.run(text("onlineHelp")), /^wiktionary\.org could not be reached\. The built-in copy is used/);
+    // Without a network connection the tick is grayed and keeps its choice, nothing is sent, and the label says Offline.
+    const sentBefore = await b.run(`sent.length`);
+    await b.run(`Object.defineProperty(navigator, "onLine", { get: () => window.cut !== true, configurable: true }); window.cut = true; dispatchEvent(new Event("offline")); document.getElementById("khmerInput").dispatchEvent(new Event("input"))`); await new Promise(r => setTimeout(r, 1200));
+    assert.deepEqual(await b.run(`[document.getElementById("online").disabled, document.getElementById("online").checked, ${text("network")}, sent.length - ${sentBefore}]`), [true, true, "Offline", 0]);
+    assert.match(await b.run(text("onlineHelp")), /^No network connection\. The built-in copy is used/);
+    await b.run(`window.cut = false; dispatchEvent(new Event("online"))`);
+    assert.deepEqual(await b.run(`[document.getElementById("online").disabled, ${text("network")}]`), [false, "Online look-up enabled"]);
     await b.run(`window.down = false; document.getElementById("khmerInput").dispatchEvent(new Event("input"))`); await new Promise(r => setTimeout(r, 1400));
     assert.deepEqual(await b.run(`[...document.querySelectorAll(".lemma-meaning")].at(-1).textContent`), "made-up word");
+    assert.match(await b.run(text("onlineHelp")), /^Sends components of your text to wiktionary\.org/);
     assert.match(await b.run(first), /chlɑpkhliə/);
     // An entry the copy has is taken anew only when it was edited since.
     assert.match(await b.run(first), /^kampuciə/);
