@@ -8,6 +8,7 @@ The page is released by every push to *main*. A version number moves when the pa
 - *Sources* spans the page like *Relevant Projects*, and the section on Google Translate takes its former place. Its seven sources stand on three rows, with shorter notes and the date of the Wiktionary copy in figures. *Before Unicode* says that the page needs a line or more of text to recognize a legacy font.
 - The monthly refresh of the Wiktionary data runs on the 18th, so that its date cannot be read both ways.
 - The online look-up follows the network: without a connection its tick is grayed and keeps its choice, and when wiktionary.org cannot be reached the line under it says so.
+- *About* is regrouped: *The Five Systems* spans the page, and how readings are found has a section of its own.
 - The title of the page is written with a colon.
 - A new wordmark and a new icon. Pointing at the wordmark, or clicking it, rewrites it by hand in Latin script.
 

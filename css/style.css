@@ -1009,6 +1009,8 @@ p, li, .legend-note span { text-wrap: pretty; }
 /* The sources fill three rows of three columns: two, two, then three, the second of a pair taking two columns, so
    that it starts where the middle column of the last row does. Narrower, they fall back to the columns above. */
 @media (min-width: 860px) {
+  #systemNotes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 32px; }
+  #systemNotes li { margin: 0; }
   #sources { grid-template-columns: repeat(3, 1fr); }
   #sources li:nth-child(2), #sources li:nth-child(4) { grid-column: span 2; }
 }
