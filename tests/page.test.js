@@ -20,7 +20,17 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     // stores is what the page reads back as the Khmer beside it.
     assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-block h3")].map(h => h.textContent)`), ["The Khmer Language", "Offline & Private", "The Five Systems", "Sing Khmer", "Personal Names", "Before Unicode", "Why Google Translate Differs", "Sources", "Relevant Projects"]);
     assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-lead .how-list.related")].map(u => u.id || "related")`), ["sources", "related"]);
-    assert.deepEqual(await b.run(`(c => [Khmercode.toUnicode(c[0], "limon"), Khmercode.toUnicode(c[1], "limon"), Khmercode.toUnicode(c[2], "khek"), Khmercode.toUnicode(c[3], "fk")])([...document.querySelectorAll("#aboutDetails .how-block code")].map(x => x.textContent))`), ["ភាសាខ្មែរ", "កម្ពុជា", "កម្ពុជា", "កម្ពុជា"]);
+    assert.deepEqual(await b.run(`(c => [Khmercode.toUnicode(c[0], "limon"), Khmercode.toUnicode(c[1], "khek"), Khmercode.toUnicode(c[2], "fk")])([...document.querySelectorAll("#aboutDetails .how-block code")].map(x => x.textContent))`), ["កម្ពុជា", "កម្ពុជា", "កម្ពុជា"]);
+    // The sources: two, two, then three to a row at the full width; the date in figures, and no source says "Last copied".
+    assert.deepEqual(await b.run(`[...document.querySelectorAll("#sources li")].map(l => l.querySelector("a").textContent)`), ["English Wiktionary", "Chuon Nath v2 (Buddhist Institute, 2009)", "Google Khmer lexicon", "SIL Khmer line-breaking dictionary", "khmer-name-romanizer", "Module:km-pron", "UNGEGN report"]);
+    const rows = () => b.run(`(t => { const rows = new Map(); for (const l of document.querySelectorAll("#sources li")) { const y = Math.round(l.getBoundingClientRect().top); rows.set(y, (rows.get(y) || 0) + 1); } return [...rows.values()]; })()`);
+    assert.deepEqual(await rows(), [1, 1, 1, 1, 1, 1, 1]);   // one column on a telephone
+    await b.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+    assert.deepEqual(await rows(), [2, 2, 3]);
+    await b.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    assert.match(await b.run(`document.querySelector("#sources li .source-note").textContent`), /^[\d,]+ entries \(as of \d{1,2}\/\d{1,2}\/\d{4}\)\. CC BY-SA 4\.0\.$/);
+    assert.equal(await b.run(`document.querySelector("#sources li:nth-child(6) .source-note").textContent`), "Wiktionary’s sound rules. CC BY-SA 4.0.");
+    assert.equal(await b.run(`/The other way|Last copied/.test(document.getElementById("aboutDetails").textContent)`), false);
     await b.run(`document.getElementById("aboutDetails").open = false; scrollTo(0, 0)`);
     assert.equal(await b.run(`document.querySelectorAll(".examples button").length`), 3);
     await b.type("ខ្ញុំ");

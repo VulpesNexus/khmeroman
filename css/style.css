@@ -1001,6 +1001,12 @@ p, li, .legend-note span { text-wrap: pretty; }
 /* Other projects, side by side where there is room. */
 .how-list .whole { white-space: nowrap; }
 .how-list.related { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 32px; }
+/* The sources fill three rows: two, two, then three. Narrower, they fall back to the columns above. */
+@media (min-width: 860px) {
+  #sources { grid-template-columns: repeat(6, 1fr); }
+  #sources li { grid-column: span 2; }
+  #sources li:nth-child(-n+4) { grid-column: span 3; }
+}
 .online { margin-top: 16px; }
 /* Without a network connection the tick cannot be changed. */
 .sys-check:has(input:disabled) { cursor: default; color: var(--ink-muted); }

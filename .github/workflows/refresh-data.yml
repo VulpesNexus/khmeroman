@@ -1,8 +1,8 @@
-# Once a month: new and changed Wiktionary entries go into the built-in copy. Nothing is committed unless the tests pass.
+# Once a month, on the 18th (after the 12th, so that the date the page shows in figures cannot be read both ways): new and changed Wiktionary entries go into the built-in copy. Nothing is committed unless the tests pass.
 name: Refresh the Wiktionary data
 on:
   schedule:
-    - cron: "17 3 4 * *"
+    - cron: "17 3 18 * *"
   workflow_dispatch:
 permissions:
   contents: write

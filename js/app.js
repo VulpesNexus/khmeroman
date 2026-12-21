@@ -133,13 +133,16 @@
   // A name breaks between its words only: in a narrow column, "line-breaking" would otherwise break at its hyphen.
   const out = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, ...text.split(" ").flatMap((w, k) => [k ? " " : "", el("span", { className: "whole", textContent: w })]));
   const source = (links, note) => $("sources").append(el("li", {}, ...links, el("span", { className: "source-note", textContent: note })));
-  for (const s of R.sources) {
+  // Two to a row, then three: the order of the rows is set here, and a source the list does not name comes after them.
+  const ORDER = ["wiktionary", "chuon-nath", "google", "frequencies", "names"], place = s => (ORDER.indexOf(s.id) + 1) || ORDER.length + 1;
+  for (const s of [...R.sources].sort((a, b) => place(a) - place(b))) {
     const size = s.what ? `${s.size.toLocaleString("en")} ${s.what}` : count(s.size, "entry", "entries");
-    const copied = s.date ? ` Last copied on ${new Date(s.date).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}.` : "";
-    source([out(s.url, s.name)], `${size}. ${s.license}.${copied}`);
+    // The date in figures, month first; the monthly copy is made after the 12th, so that no date can be read both ways.
+    const d = s.date && new Date(s.date), asOf = d ? ` (as of ${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()})` : "";
+    source([out(s.url, s.name)], `${size}${asOf}. ${s.license}.`);
   }
-  source([out("https://en.wiktionary.org/wiki/Module:km-pron", "Module:km-pron")], "Wiktionary’s sound rules, ported. CC BY-SA 4.0.");
-  source([out("https://www.eki.ee/wgrs/rom1_km.pdf", "UNGEGN report"), " and ", out("https://www.loc.gov/catdir/cpso/romanization/khmer.pdf", "ALA-LC table")], "The rules of the other three systems.");
+  source([out("https://en.wiktionary.org/wiki/Module:km-pron", "Module:km-pron")], "Wiktionary’s sound rules. CC BY-SA 4.0.");
+  source([out("https://www.eki.ee/wgrs/rom1_km.pdf", "UNGEGN report"), " & ", out("https://www.loc.gov/catdir/cpso/romanization/khmer.pdf", "ALA-LC table")], "The rules of the other three systems.");
 
   // ---- Results ----
   // ---- Text typed with a legacy font: Latin letters that an old font drew as Khmer ----
