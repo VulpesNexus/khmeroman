@@ -27,10 +27,25 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.deepEqual(await rows(), [1, 1, 1, 1, 1, 1, 1]);   // one column on a telephone
     await b.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
     assert.deepEqual(await rows(), [2, 2, 3]);
+    // The second source of a pair starts where the middle column of the last row does.
+    assert.deepEqual(await b.run(`[2, 4, 6].map(n => Math.round(document.querySelector("#sources li:nth-child(" + n + ")").getBoundingClientRect().left))`).then(x => new Set(x).size), 1);
+    // The wordmark: a click holds it rewritten by hand, every letter of the lettering gone and every stroke drawn; a
+    // second click gives the lettering back. It carries no tooltip, which would cover it.
+    assert.equal(await b.run(`document.querySelector(".wordmark [title]")`), null);
+    assert.equal(await b.run(`document.querySelectorAll("#wordmark .km-l").length + " " + document.querySelectorAll("#wordmark .km-hand path").length`), "9 12");
+    const mark = () => b.run(`(w => [w.getAttribute("aria-pressed"), [...w.querySelectorAll(".km-l")].filter(l => l.style.opacity === "0").length, [...w.querySelectorAll(".km-hand path")].filter(p => p.style.visibility === "visible" && parseFloat(p.style.strokeDashoffset) === 0).length].join(" "))(document.getElementById("wordmark"))`);
+    const settled = async want => { for (let i = 0; i < 80 && (await mark()) !== want; i++) await new Promise(r => setTimeout(r, 100)); return mark(); };
+    assert.equal(await mark(), "false 0 0");
+    await b.run(`document.getElementById("wordmark").click()`);
+    assert.equal(await settled("true 9 12"), "true 9 12");
+    // The hand ends where the lettering ends, to within its line.
+    assert.ok(await b.run(`(w => Math.abs(w.querySelector(".km-hand").getBoundingClientRect().right - w.querySelector(".km-l:last-of-type").getBoundingClientRect().right))(document.getElementById("wordmark"))`) < 3);
+    await b.run(`document.getElementById("wordmark").click()`);
+    assert.equal(await settled("false 0 0"), "false 0 0");
     await b.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-    assert.match(await b.run(`document.querySelector("#sources li .source-note").textContent`), /^[\d,]+ entries \(as of \d{1,2}\/\d{1,2}\/\d{4}\)\. CC BY-SA 4\.0\.$/);
+    assert.match(await b.run(`document.querySelector("#sources li .source-note").textContent`), /^[\d,]+ entries \(\d{1,2}\/\d{1,2}\/\d{4}\)\. CC BY-SA 4\.0\.$/);
     assert.equal(await b.run(`document.querySelector("#sources li:nth-child(6) .source-note").textContent`), "Wiktionary’s sound rules. CC BY-SA 4.0.");
-    assert.equal(await b.run(`/The other way|Last copied/.test(document.getElementById("aboutDetails").textContent)`), false);
+    assert.equal(await b.run(`/The other way|Last copied|as of/.test(document.getElementById("aboutDetails").textContent)`), false);
     await b.run(`document.getElementById("aboutDetails").open = false; scrollTo(0, 0)`);
     assert.equal(await b.run(`document.querySelectorAll(".examples button").length`), 3);
     await b.type("ខ្ញុំ");

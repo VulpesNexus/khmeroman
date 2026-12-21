@@ -55,4 +55,4 @@ The project's own code is under the [MIT License](LICENSE). These parts keep the
 - *data/google.js*: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted from Google's Khmer lexicon
 - *data/frequencies.js*: [MIT](docs/licenses/khmerlbdict-MIT.txt), copyright (c) 2015 SIL NRSI, from [khmerlbdict](https://github.com/silnrsi/khmerlbdict)
 - *data/chuon-nath.js*: [LGPL 2.1](docs/licenses/LGPL-2.1.txt), derived from the Chuon Nath dictionary as the Buddhist Institute's *Khmer Dictionary v2.0* holds it; see [the data notes](docs/DATA.md) for its terms
-- *fonts/*: SIL Open Font License 1.1. The wordmark is drawn from the Khmer letters of [Moul](https://github.com/danhhong/Moul), under the same license
+- *fonts/*: SIL Open Font License 1.1. The handwriting that the wordmark turns into (*js/wordmark.js*) is drawn after [EMS Allure](https://gitlab.com/oskay/svg-fonts), under the same license (*fonts/OFL-ems-allure.txt*)

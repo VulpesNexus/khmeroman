@@ -137,8 +137,9 @@
   const ORDER = ["wiktionary", "chuon-nath", "google", "frequencies", "names"], place = s => (ORDER.indexOf(s.id) + 1) || ORDER.length + 1;
   for (const s of [...R.sources].sort((a, b) => place(a) - place(b))) {
     const size = s.what ? `${s.size.toLocaleString("en")} ${s.what}` : count(s.size, "entry", "entries");
-    // The date in figures, month first; the monthly copy is made after the 12th, so that no date can be read both ways.
-    const d = s.date && new Date(s.date), asOf = d ? ` (as of ${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()})` : "";
+    // The date of the copy in figures, month first; the monthly copy is made after the 12th, so that no date can be
+    // read both ways.
+    const d = s.date && new Date(s.date), asOf = d ? ` (${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()})` : "";
     source([out(s.url, s.name)], `${size}${asOf}. ${s.license}.`);
   }
   source([out("https://en.wiktionary.org/wiki/Module:km-pron", "Module:km-pron")], "Wiktionary’s sound rules. CC BY-SA 4.0.");
