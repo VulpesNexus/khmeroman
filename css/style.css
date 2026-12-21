@@ -1165,3 +1165,13 @@ p, li, .legend-note span { text-wrap: pretty; }
 /* The grip of the text box sits in the card's corner, as far from its right edge as from its bottom edge (12 px), so
    that it points along the corner's own diagonal. The text keeps its place. */
 .input-card .khmer-input { display: block; width: calc(100% + 9px); margin: 0 -9px -7px 0; padding: 0 9px 7px 0; min-height: calc(3lh + 14px); }
+/* The hint of the empty text box, set the same on the sister site: the Khmer sentence in the Khmer face, the English
+   under it in the sans, both at the size of help text and not of the text typed. It is drawn over the box, takes no
+   click, and goes at the first character. */
+.input-wrap { display: grid; }
+.input-wrap > * { grid-area: 1 / 1; }
+.input-hint { pointer-events: none; margin: 0; padding-right: 9px; font-family: var(--font-sans); font-size: 19px; line-height: 1.65; color: var(--ink-muted); overflow-wrap: anywhere; }
+.input-hint [lang="km"] { font-family: var(--font-khmer); }
+.khmer-input:not(:placeholder-shown) + .input-hint { display: none; }
+@media (max-width: 720px) { .input-hint { font-size: 16px; line-height: 1.6; } }
+@media (max-width: 360px) { .input-hint { font-size: 15px; line-height: 1.5; } }
