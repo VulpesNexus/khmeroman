@@ -996,7 +996,10 @@ p, li, .legend-note span { text-wrap: pretty; }
 .check-box svg { width: 11px; height: 11px; }
 .online .field-help { margin-left: 24px; }
 .how-lead { grid-column: 1 / -1; }
+/* Text as a legacy font stores it: plain letters, in the face of the transcriptions. */
+.how-block code { font-family: var(--font-sans); font-size: 0.92em; white-space: nowrap; }
 /* Other projects, side by side where there is room. */
+.how-list .whole { white-space: nowrap; }
 .how-list.related { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 32px; }
 .online { margin-top: 16px; }
 .input-card .card-header { margin-bottom: 10px; padding-bottom: 10px; min-height: 45px; border-bottom: 1px solid var(--border-subtle); }

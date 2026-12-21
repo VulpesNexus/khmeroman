@@ -2,6 +2,12 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.6 — 2026-12-21
+
+- *About* has a section on Khmer before Unicode: what text typed with a legacy font is, and what the page does with it.
+- *Sources* spans the page like *Relevant Projects*, and the section on Google Translate takes its former place.
+- The title of the page is written with a colon.
+
 ## 1.5 — 2026-12-20
 
 - The editor accepts the signs of Wiktionary's respellings: the apostrophe after a consonant said with a weak vowel, the glottal stop ʔ, and the dash that ends a joining form. No reading of the dictionaries is called a mistake any more.

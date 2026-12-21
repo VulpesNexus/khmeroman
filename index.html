@@ -169,13 +169,19 @@
             <p>It is the most common spelling, not necessarily a given person’s. Selecting the lemma lists the others.</p>
           </div>
           <div class="how-block">
+            <h3>Before Unicode</h3>
+            <p>Khmer joined Unicode in 1999, but for a decade more it was mostly typed with fonts that drew Khmer letters in place of Latin ones. Without its font, <span lang="km">ភាសាខ្មែរ</span> shows as <code>PasaExµr</code>.</p>
+            <p>Each maker laid the letters out differently: <span lang="km">កម្ពុជា</span> is <code>km&lt;uCa</code> in Limon, <code>kmõuCa</code> in Khek, and <code>trØM2p</code> in FK.</p>
+            <p>Paste such text and <i>Khmeroman</i> names the layout that fits best and offers to replace it with Khmer script. The layouts come from <i>Khmercode</i>, a sister project that reads them from the fonts.</p>
+          </div>
+          <div class="how-block">
             <h3>Why Google Translate Differs</h3>
             <p>Google Translate shows a romanization of its own that follows none of these systems. It is close to a letter-by-letter reading, and can drop vowels (<span lang="km">ចង់</span> as <i class="lean">chng</i>) or write silent letters (<span lang="km">អ្នក</span> as <i class="lean">anak</i>).</p>
             <p>The Google lexicon used here is a separate work: a pronunciation dictionary made for speech. Only its pronunciations are used.</p>
           </div>
-          <div class="how-block">
+          <div class="how-block how-lead">
             <h3>Sources</h3>
-            <ul class="how-list" id="sources"></ul>
+            <ul class="how-list related" id="sources"></ul>
           </div>
           <div class="how-block how-lead">
             <h3>Relevant Projects</h3>
@@ -195,7 +201,7 @@
 </main>
 
 <footer class="site-footer">
-  <p>Made by Pu Barang with love. <span class="solid">Phnom Penh, 2026.</span><br>MIT License. Version <span id="version">1.5</span>, see the <a href="https://github.com/VulpesNexus/khmeroman/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a>.</p>
+  <p>Made by Pu Barang with love. <span class="solid">Phnom Penh, 2026.</span><br>MIT License. Version <span id="version">1.6</span>, see the <a href="https://github.com/VulpesNexus/khmeroman/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a>.</p>
 </footer>
 
 <template id="editorTemplate">

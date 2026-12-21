@@ -130,7 +130,8 @@
     h.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     h.focus({ preventScroll: true });
   });
-  const out = (href, textContent) => el("a", { href, target: "_blank", rel: "noopener", textContent });
+  // A name breaks between its words only: in a narrow column, "line-breaking" would otherwise break at its hyphen.
+  const out = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, ...text.split(" ").flatMap((w, k) => [k ? " " : "", el("span", { className: "whole", textContent: w })]));
   const source = (links, note) => $("sources").append(el("li", {}, ...links, el("span", { className: "source-note", textContent: note })));
   for (const s of R.sources) {
     const size = s.what ? `${s.size.toLocaleString("en")} ${s.what}` : count(s.size, "entry", "entries");
