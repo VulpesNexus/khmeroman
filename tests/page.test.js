@@ -25,6 +25,12 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.deepEqual(await b.run(`[...document.querySelectorAll("#sources li")].map(l => l.querySelector("a").textContent)`), ["English Wiktionary", "Chuon Nath v2 (Buddhist Institute, 2009)", "Google Khmer lexicon", "SIL Khmer line-breaking dictionary", "khmer-name-romanizer", "Module:km-pron", "UNGEGN report"]);
     const rows = () => b.run(`(t => { const rows = new Map(); for (const l of document.querySelectorAll("#sources li")) { const y = Math.round(l.getBoundingClientRect().top); rows.set(y, (rows.get(y) || 0) + 1); } return [...rows.values()]; })()`);
     assert.deepEqual(await rows(), [1, 1, 1, 1, 1, 1, 1]);   // one column on a telephone
+    // At extreme zoom, a width under 320 px, the wordmark is still there and nothing leaves the page or its frame.
+    for (const width of [300, 200, 140, 100]) {
+      await b.send("Emulation.setDeviceMetricsOverride", { width, height: 600, deviceScaleFactor: 1, mobile: true });
+      const z = await b.run(`(() => { const r = s => document.querySelector(s).getBoundingClientRect(), l = r("#wordmark svg"), h = r("#systemsHelp"), p = r(".results-panel"); return { logo: l.width > 40 && l.height > 8 && l.right <= innerWidth, help: h.left >= p.left && h.right <= p.right, page: document.documentElement.scrollWidth <= width }; })()`.replace("<= width", "<= " + width));
+      assert.deepEqual(z, { logo: true, help: true, page: true }, "at " + width + " px");
+    }
     await b.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
     assert.deepEqual(await rows(), [2, 2, 3]);
     // The second source of a pair starts where the middle column of the last row does.

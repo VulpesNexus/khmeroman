@@ -1186,6 +1186,8 @@ p, li, .legend-note span { text-wrap: pretty; }
   .how-list .whole, .how-block code, .solid { white-space: normal; }
   .site-header, .brand, .header-controls, .systems-bar, .card-header { flex-wrap: wrap; }
   .lemma-card, .lemma-card:has(.lemma-meaning) { min-width: 0; }
-  .wordmark, .km { max-width: 100%; }
-  .wordmark svg { max-width: 100%; height: auto; }
+  .brand, .wordmark { width: 100%; }
+  .km { display: block; width: 100%; max-width: 182px; }   /* its width at 34 px of height */
+  .wordmark svg { display: block; width: 100%; height: auto; }
+  .systems-bar .systems-help { margin-left: 0; margin-right: 0; }   /* on a line of its own, it stays inside the frame */
 }
