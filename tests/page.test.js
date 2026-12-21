@@ -32,16 +32,17 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     // The wordmark: a click holds it rewritten by hand, every letter of the lettering gone and every stroke drawn; a
     // second click gives the lettering back. It carries no tooltip, which would cover it.
     assert.equal(await b.run(`document.querySelector(".wordmark [title]")`), null);
-    assert.equal(await b.run(`document.querySelectorAll("#wordmark .km-l").length + " " + document.querySelectorAll("#wordmark .km-hand path").length`), "9 12");
-    const mark = () => b.run(`(w => [w.getAttribute("aria-pressed"), [...w.querySelectorAll(".km-l")].filter(l => l.style.opacity === "0").length, [...w.querySelectorAll(".km-hand path")].filter(p => p.style.visibility === "visible" && parseFloat(p.style.strokeDashoffset) === 0).length].join(" "))(document.getElementById("wordmark"))`);
+    // The lettering is one outline, and no script addresses its letters: it is wiped away by a mask ahead of the pen.
+    assert.equal(await b.run(`document.querySelectorAll("#wordmark .km-word").length + " " + document.querySelectorAll("#wordmark .km-hand path").length`), "1 12");
+    const mark = () => b.run(`(w => [w.getAttribute("aria-pressed"), (x => x <= -700 ? "shown" : x >= 8302 ? "wiped" : "partly")(+document.getElementById("kmFade").getAttribute("x1")), [...w.querySelectorAll(".km-hand path")].filter(p => p.style.visibility === "visible" && parseFloat(p.style.strokeDashoffset) === 0).length].join(" "))(document.getElementById("wordmark"))`);
     const settled = async want => { for (let i = 0; i < 80 && (await mark()) !== want; i++) await new Promise(r => setTimeout(r, 100)); return mark(); };
-    assert.equal(await mark(), "false 0 0");
+    assert.equal(await mark(), "false shown 0");
     await b.run(`document.getElementById("wordmark").click()`);
-    assert.equal(await settled("true 9 12"), "true 9 12");
+    assert.equal(await settled("true wiped 12"), "true wiped 12");
     // The hand ends where the lettering ends, to within its line.
-    assert.ok(await b.run(`(w => Math.abs(w.querySelector(".km-hand").getBoundingClientRect().right - w.querySelector(".km-l:last-of-type").getBoundingClientRect().right))(document.getElementById("wordmark"))`) < 3);
+    assert.ok(await b.run(`(w => Math.abs(w.querySelector(".km-hand").getBoundingClientRect().right - w.querySelector(".km-word").getBoundingClientRect().right))(document.getElementById("wordmark"))`) < 3);
     await b.run(`document.getElementById("wordmark").click()`);
-    assert.equal(await settled("false 0 0"), "false 0 0");
+    assert.equal(await settled("false shown 0"), "false shown 0");
     await b.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     assert.match(await b.run(`document.querySelector("#sources li .source-note").textContent`), /^[\d,]+ entries \(\d{1,2}\/\d{1,2}\/\d{4}\)\. CC BY-SA 4\.0\.$/);
     assert.equal(await b.run(`document.querySelector("#sources li:nth-child(6) .source-note").textContent`), "Wiktionary’s sound rules. CC BY-SA 4.0.");
