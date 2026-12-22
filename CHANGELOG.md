@@ -9,6 +9,8 @@ The page is released by every push to *main*. A version number moves when the pa
 - Keep *Transcription* singular with any selection of systems. Show *Breakdown* in a matching panel. Joining repeated words now respects the selected occurrence.
 - *About* links to *Khmercode* in a *Sister Project* section between *Sources* and *Relevant Projects*.
 - The text frame and its hint line up with *Khmercode* even when centering leaves an odd pixel to spare.
+- The footer gives the project address, with ☆ for the at sign.
+- The same space stands between frames, around the separators, and above the footer.
 
 ## 1.6 — 2026-12-22
 

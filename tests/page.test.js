@@ -468,3 +468,16 @@ test("Join with next follows the clicked occurrence when identical pairs overlap
     } finally { await b.close(); }
   }
 });
+
+test("one gap between frames and around the separators, Breakdown included", { skip: !available && "no Edge or Chrome found", timeout: 60000 }, async () => {
+  for (const width of [1032, 390]) {
+    const b = await open({ width, height: 1000 });
+    try {
+      const gaps = `(() => { const r = e => e.getBoundingClientRect(), all = [...document.querySelectorAll(".ledger-rule, .workspace > *, #lemmaSection, .folded-stack")].filter(e => e.offsetParent && e.offsetHeight > 1); return all.slice(1).map((e, i) => Math.round(r(e).top - r(all[i]).bottom)); })()`;
+      await new Promise(r => setTimeout(r, 700));
+      assert.deepEqual(await b.run(gaps), [22, 22, 22], width + " px, empty");
+      await b.type("ព្រះរាជាណាចក្រកម្ពុជា");
+      assert.deepEqual(await b.run(gaps), [22, 22, 22, 22], width + " px, with a breakdown");
+    } finally { await b.close(); }
+  }
+});

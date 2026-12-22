@@ -466,7 +466,7 @@ body {
 
 /* Lemma-by-Lemma Section */
 .section-block {
-  margin-top: 18px;
+  margin-top: var(--gap);
 }
 
 .section-head {
@@ -1242,3 +1242,22 @@ p, li, .legend-note span { text-wrap: pretty; }
   .wordmark svg { display: block; width: 100%; height: auto; }
   .systems-bar .systems-help { margin-left: 0; margin-right: 0; }   /* on a line of its own, it stays inside the frame */
 }
+
+/* ---- The gap around the separators (2026-12-23) ----
+   The space from the top separator to the first frame is also the one between frames, from the last frame to the separator,
+   from a separator to the capitals of the title under it, from the baseline of a text to the separator under it, and
+   from the last separator to the footer. The paddings are that gap less what each face keeps above its capitals and
+   below its baseline. */
+:root { --gap: 22px; }
+.workspace { margin-top: var(--gap); gap: var(--gap); }
+.folded-stack { margin-top: var(--gap); }
+details.folded-section summary { padding-block: calc(var(--gap) - 7px) calc(var(--gap) - 8px); line-height: 30px; }
+.folded-body { padding-block: 0 calc(var(--gap) - 6px); }
+.folded-body > :last-child, .how-grid > :last-child, .how-grid > :last-child > :last-child, .how-grid > :last-child > :last-child > :last-child { margin-bottom: 0; }
+.app-shell { padding-bottom: calc(var(--gap) - 5px); }
+/* The count is set in another face, which must not make its row taller. */
+.summary-count { line-height: 1; }
+/* With nothing to say, the message leaves its two buttons the same gap. */
+.corrections-message:empty { margin-top: 6px; }
+/* The masked address, selected as a whole, as on Khmercode. In a footer it keeps the tone of its line. */
+.project-address { font-family: var(--font-sans); font-size: 0.94em; overflow-wrap: anywhere; user-select: all; }

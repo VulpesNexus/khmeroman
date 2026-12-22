@@ -85,6 +85,10 @@ Checked the link, visible keyboard focus, and input at 320, 375, 720, and 1280 p
 - Extreme zoom (2026-12-22): under 320 px of width, which only a small window zoomed far in gives, nothing is cut off out of reach any more. Text breaks wherever it must, the columns become one, the header's parts stack, the wordmark shrinks to the width, and what still does not fit can be reached by scrolling sideways. From 320 px up, nothing changes. Checked at 300, 200, 140, and 100 px.
 - *About*, balance (2026-12-22): *The Five Systems* spans the page, its notes in three columns, and a block *How Readings Are Found* takes the paragraphs on lemmas, the thin line, and the meanings, which had been standing under *Offline & Private*. The pairs are then *How Readings Are Found* beside *Sing Khmer*, *Personal Names* beside *Before Unicode*, and *Why Google Translate Differs* beside *Offline & Private*, each within about 30 px at full width. Measure again after changing that prose.
 
+## One gap
+
+The space from the top separator to the first frame (22 px, *--gap*) is also the space between frames, around every separator below them, folded or unfolded, and above the footer (2026-12-23). It is measured by the ink, from capitals and baselines. Khmercode shares the rule.
+
 ## Frame alignment and controls
 
 Keep equal space above and below each header and footer row. Resize the writing area and its footer together so the grip follows the lower corner, even when the footer wraps. Keep the grip 12 px from both edges. The shared writing area is at least 133 px tall on desktop and 117.25 px on phones.
