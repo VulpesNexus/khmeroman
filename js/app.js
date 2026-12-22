@@ -2,6 +2,8 @@
   "use strict";
   const R = window.KhmerRomanizer, P = window.KhmerPhonetic, G = window.KhmerSigns;
   const $ = id => document.getElementById(id);
+  // A directory link on disk opens a file listing. Open the neighboring page itself.
+  if (location.protocol === "file:") $("sisterLink")?.setAttribute("href", "../khmercode/index.html");
   const el = (tag, props = {}, ...kids) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) k in n && k !== "list" ? n[k] = v : n.setAttribute(k, v);
@@ -35,13 +37,19 @@
   const SOURCE = { wiktionary: "From Wiktionary", google: "From Google’s lexicon", parts: "Put together from its parts", user: "Your correction", rules: "Guessed by rule" };
   const NOTES = {
     wiktionary: "The English Wiktionary’s own system. It writes the sound, with long vowels doubled.",
-    ipa: "The International Phonetic Alphabet, for Standard Khmer, between slashes.",
-    ungegn: "The United Nations system of 1972, used on international maps. It writes vowels by sound and keeps silent letters.",
-    geographic: "Cambodia’s own system for place names, from 1995. It is UNGEGN’s without accents, and closer to the sound.",
-    alalc: "The Library of Congress system, for library catalogs. It follows the Indic spelling letter by letter."
+    ipa: "The International Phonetic Alphabet (Standard Khmer). Slashes enclose the transcription.",
+    ungegn: "The United Nations system of 1972 (used on international maps). It writes vowels by sound and keeps silent letters.",
+    geographic: "Cambodia’s own system for place names (1995). It is UNGEGN’s without accents, and closer to the sound.",
+    alalc: "The Library of Congress system (for library catalogs). It follows the Indic spelling letter by letter."
   };
   const EXAMPLES = ["ភាសាខ្មែរ", "ព្រះរាជាណាចក្រកម្ពុជា", "ខ្ញុំចង់ទៅផ្សារ។"];
   const input = $("khmerInput"), grid = $("lemmaGrid");
+  // Reserve room for the footer even after a user resizes the field, then wraps a notice.
+  const frame = input.closest(".input-resize");
+  if (window.ResizeObserver) new ResizeObserver(([entry]) => {
+    const size = entry.borderBoxSize?.[0]?.blockSize ?? entry.target.offsetHeight;
+    frame.style.setProperty("--tail", size + "px");
+  }).observe(frame.lastElementChild);
   const count = (n, one, many) => n.toLocaleString("en") + " " + (n === 1 ? one : many);
   const wrapped = (s, text, otherwise = "—") => text ? (s.wrap || "") + text + (s.wrap || "") : otherwise;
 
@@ -98,6 +106,7 @@
 
   // The lemma being edited: one of the text, by its place, or one of the list of corrections, by its letters.
   let tokens = [], selected = -1, aside = null, editing = null;
+  let currentJoin = null; // A position in this draft only. Corrections remain reusable.
   // Corrections were changed in another tab while an editor was open here.
   let behind = false;
   const online = $("online"), asked = new Set(), found = [];
@@ -147,48 +156,36 @@
   source([out("https://en.wiktionary.org/wiki/Module:km-pron", "Module:km-pron")], "Wiktionary’s sound rules. CC BY-SA 4.0.");
   source([out("https://www.eki.ee/wgrs/rom1_km.pdf", "UNGEGN report"), " & ", out("https://www.loc.gov/catdir/cpso/romanization/khmer.pdf", "ALA-LC table")], "The rules of the other three systems.");
 
-  // ---- Results ----
-  // ---- Text typed with a legacy font: Latin letters that an old font drew as Khmer ----
-  const L = window.Khmercode, note = $("legacyNote"), pick = $("legacyLayout");
-  // How much of a converted text the dictionaries know: what tells a right layout from one that merely spells.
-  const knownShare = khmer => {
-    const words = R.romanize(khmer.slice(0, 600)).filter(t => t.type === "word"), all = words.reduce((n, t) => n + t.text.length, 0);
-    return all ? words.filter(t => t.source !== "rules").reduce((n, t) => n + t.text.length, 0) / all : 0;
-  };
-  // The menu keeps a choice made by hand for as long as the text offers that layout; it is rebuilt only when the
-  // layouts offered change. The notice is spoken once when it comes up, not at every key.
-  let chosen = "", offered = "", previewed = "";
-  const ADDRESS = /((?:\b(?:https?:\/\/|www\.)\S+)|(?:[^\s@]+@[^\s@]+\.[^\s@]+))/g;
-  // Addresses in the text are not legacy text: they are left as they are.
-  const convert = (text, layout) => text.split(ADDRESS).map((part, i) => i % 2 ? part : L.toUnicode(part, layout)).join("");
+  // Only the fragment carries text. It stays out of the HTTP request. Open a
+  // new tab so the original is still here when the reader brings back Unicode.
+  const note = $("legacyNote"), link = $("legacyLink");
+  const destination = $("sisterLink").getAttribute("href");
   function showLegacy() {
-    const text = input.value, found = L && L.looksLegacy(text) ? L.detect(text.slice(0, 1500), knownShare).filter(d => d.score > 0) : [];
-    const hide = !found.length || found[0].score < 0.12;
-    if (hide !== note.hidden) { note.hidden = hide; $("legacyLive").textContent = hide ? "" : "This looks like Khmer typed with a legacy font. A conversion is offered under the text."; }
-    if (hide) { chosen = offered = previewed = ""; return; }
-    const ids = found.map(d => d.id).join(" ");
-    if (ids !== offered) {
-      pick.replaceChildren(...found.map(d => el("option", { value: d.id, textContent: d.name })));
-      offered = ids;
-      if (!found.some(d => d.id === chosen)) chosen = "";
-      pick.value = chosen || found[0].id;
+    const text = input.value;
+    if (!window.looksLikeLegacyKhmer?.(text)) {
+      note.hidden = true;
+      link.removeAttribute("href");
+      $("legacyLive").textContent = "";
+      return;
     }
-    // The beginning, cut at a space where there is one, and never through a character.
-    const start = text.trimStart().slice(0, 200), cut = start.length > 80 ? start.lastIndexOf(" ", 80) : -1;
-    const head = cut > 20 ? start.slice(0, cut) : Array.from(start).slice(0, 80).join("");
-    const preview = convert(head, pick.value) + (text.trim().length > head.length ? "…" : "");
-    if (preview !== previewed) $("legacyPreview").textContent = previewed = preview;
+    // Never truncate or silently repair a passage to fit it in a link.
+    let encoded = "";
+    if (text.length <= 65536) {
+      try { encoded = encodeURIComponent(text); } catch { /* An unpaired surrogate. */ }
+    }
+    const include = encoded.length > 0 && encoded.length <= 65536;
+    link.setAttribute("href", destination + (include ? "#text=" + encoded : ""));
+    const action = include ? "Open this text in Khmercode?" : "Open Khmercode and paste the text there";
+    if (note.hidden || link.textContent !== action) {
+      const [before, after] = action.split("Khmercode");
+      link.replaceChildren(el("span", {}, before, el("i", { className: include ? "lean" : "" }, "Khmercode"), after));
+      link.setAttribute("aria-label", action + " (opens in a new tab)");
+      note.hidden = false;
+      $("legacyLive").textContent = $("legacyText").textContent + " " + action + (include ? "" : ".");
+    }
   }
-  pick.addEventListener("change", () => { chosen = pick.value; previewed = ""; showLegacy(); });
-  $("legacyConvert").addEventListener("click", () => {
-    const converted = convert(input.value, pick.value);
-    // Typed in, so that the browser's own undo brings the text back; set outright where that is refused.
-    input.focus(); input.select();
-    if (!document.execCommand("insertText", false, converted)) input.value = converted;
-    update();
-    $("legacyLive").textContent = "Replaced with Khmer script. Undo brings the text back.";
-  });
 
+  // ---- Results ----
   function update() {
     // The page is built anew, so news from another tab that waited for an editor to close is taken in now.
     if (behind) { behind = false; fixes = cleanFixes(store.get("corrections", fixes)); R.setCorrections(fixes); }
@@ -196,7 +193,8 @@
     const kept = aside, typing = kept !== null ? $("editReading")?.value : null;
     closeEditor(false);
     showLegacy();
-    tokens = input.value.trim() ? R.romanize(input.value) : [];
+    const legacyOnly = !note.hidden && !/[\u1780-\u17FF\u19E0-\u19FF]/.test(input.value);
+    tokens = !legacyOnly && input.value.trim() ? R.romanize(input.value, currentJoin) : [];
     $("clearBtn").hidden = !input.value;
     render();
     if (kept !== null && fixes.words[kept] !== undefined && $("correctionsDetails").open) {
@@ -212,15 +210,17 @@
     inNames = new Set(people.flat());
     const lemmas = tokens.filter(t => t.type === "word"), guessed = lemmas.filter(t => t.source === "rules").length;
     box.replaceChildren();
-    if (!tokens.length) {
+    if (!tokens.length && !note.hidden) {
+      box.append(el("div", { className: "results-empty" }, "Paste the Unicode text from ", el("i", {}, "Khmercode"), " above to transcribe it."));
+    } else if (!tokens.length) {
       const row = el("div", { className: "examples" });
       for (const x of EXAMPLES) {
         const b = el("button", { type: "button", className: "btn btn-sm btn-ghost", lang: "km", textContent: x });
-        b.addEventListener("click", () => { input.value = x; update(); input.focus(); });
+        b.addEventListener("click", () => { input.value = x; input.dispatchEvent(new Event("input")); update(); input.focus(); });
         row.append(b);
       }
       box.append(el("div", { className: "results-empty" }, el("p", { textContent: "Enter Khmer text above to transcribe it, or try one of these:" }), el("p"), row));
-    } else if (!sys.length && !people.length) box.append(el("div", { className: "results-empty", textContent: "Select at least one system above." }));
+    } else if (!sys.length && !people.length) box.append(el("div", { className: "results-empty", textContent: "Select at least one transcription system below." }));
     else for (const s of sys) box.append(resultRow(s));
     if (people.length) box.append(namesRow(people));
 
@@ -243,7 +243,7 @@
     $("lemmaSection").hidden = !grid.childElementCount;
     $("legend").hidden = !guessed;
     if (tokens.length) lookLater();
-    $("status").textContent = !tokens.length ? "" : !lemmas.length ? "No Khmer found in this text." : count(lemmas.length, "lemma", "lemmas") + (guessed ? `, ${guessed.toLocaleString("en")} guessed by rule` : "");
+    $("status").textContent = !tokens.length ? "" : !lemmas.length ? "No Khmer found in this text." : count(lemmas.length, "lemma", "lemmas") + (guessed ? ` (${guessed.toLocaleString("en")} guessed by rule)` : "");
     renderFixes();
     if (selected >= 0) {
       openEditor(selected, false);
@@ -262,7 +262,7 @@
       seen.add(name);
       p.forEach((i, k) => { if (k) parts.push({ s: " " }); const n = R.nameOf(tokens[i]); parts.push({ s: n.text, i, guess: !n.sure }); });
     }
-    return resultRow({ name: "Names, as usually spelled" }, parts);
+    return resultRow({ name: "Names (as usually spelled)" }, parts);
   }
   function resultRow(s, parts = R.partsFor(tokens, s.id)) {
     const text = el("div", { className: "result-text", lang: "km-Latn" });
@@ -290,7 +290,7 @@
     const rows = el("span", { className: "lemma-readings" });
     for (const s of sys) rows.append(el("span", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: s.short }), el("span", { lang: "km-Latn", textContent: wrapped(s, t.out[s.id]) })));
     if (inNames.has(i)) rows.append(el("span", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: "Name" }), el("span", { lang: "km-Latn", textContent: R.nameOf(t).text })));
-    open.append(rows);
+    if (rows.childElementCount) open.append(rows);
     card.append(open);
     const article = R.articleOf(t.text);
     if (article) {
@@ -433,7 +433,7 @@
     $("editorKhmer").textContent = t.text;
     // Where the lemma starts and ends may be a correction even when its reading is a guess.
     const how = fixes.words[t.text] === "" ? "Joined by you" : t.cut ? "Split by you" : "";
-    $("editorStatus").textContent = how ? how + (t.source === "rules" ? ", read by rule" : "") : SOURCE[t.source];
+    $("editorStatus").textContent = how ? how + (t.source === "rules" ? " (read by rule)" : "") : SOURCE[t.source];
     const reading = $("editReading");
     reading.value = t.readings[0] || "";
     $("alternatives").hidden = t.readings.length < 2;
@@ -449,12 +449,12 @@
     const spellings = R.namesOf(t.text);
     if (spellings.length) {
       $("nameSpellings").hidden = false;
-      $("nameSpellings").append(el("div", { className: "field-label", textContent: "As a personal name" }), el("p", { lang: "km-Latn", textContent: spellings.join(", ") }));
+      $("nameSpellings").append(el("div", { className: "field-label", textContent: "As a personal name" }), el("p", { lang: "km-Latn", textContent: new Intl.ListFormat("en-US", { type: "disjunction" }).format(spellings) }));
     }
     const article = R.articleOf(t.text);
     if (article && article.senses.length) {
       $("meanings").hidden = false;
-      $("meanings").append(el("div", { className: "field-label" }, "Meaning, from ", articleLink(article)));
+      $("meanings").append(el("div", { className: "field-label" }, "Meaning (from ", articleLink(article), ")"));
       for (const [p, list] of article.senses) $("meanings").append(el("p", {}, el("i", { textContent: p }), el("span", { textContent: list.join("; ") })));
     }
     else if (G.LETTERS[t.text]) {
@@ -505,7 +505,22 @@
       return openerOf(near(x => x.type === "word"));
     };
     // The lemma made by a join takes the place of the first of the two.
-    $("joinBtn").addEventListener("click", () => change(f => join(f, t, next), () => { if (tokens[i]?.type === "word") openEditor(i); return null; }));
+    $("joinBtn").addEventListener("click", () => {
+      const word = t.text + next.text;
+      currentJoin = { start: was, word, prefix: tokens.slice(0, i + 2).map(x => x.text).join("") };
+      change(f => join(f, t, next), () => {
+        // Earlier occurrences can also have merged. Follow the offset, not the old index.
+        let offset = 0;
+        const joined = tokens.findIndex(x => {
+          const match = offset === was && x.text === word;
+          offset += x.text.length;
+          return match;
+        });
+        if (joined >= 0) openEditor(joined);
+        else if (tokens[i]?.type === "word") openEditor(i);
+        return null;
+      });
+    });
     $("closeEditorBtn").addEventListener("click", () => closeEditor());
     $("resetBtn").addEventListener("click", () => { change(f => { delete f.words[t.text]; }, stay); $("editLive").textContent = "Saved reading removed."; });
     reading.addEventListener("input", preview);
@@ -549,6 +564,17 @@
     $("resetBtn").hidden = !own || r !== tidy(own);
     $("editorFields").replaceChildren(...R.SYSTEMS.map(s => el("div", { className: "field-group" }, el("span", { className: "field-label", textContent: s.name }), el("span", { className: "field-value", lang: "km-Latn", textContent: wrapped(s, out[s.id]) }))));
   }
+  // Dismiss on a completed outside click, after the target has handled it.
+  // The editor may already have been rebuilt by the click, so use its event path.
+  document.addEventListener("click", e => {
+    if (selected < 0 && aside === null) return;
+    if (e.composedPath().some(n => n.matches?.("#lemmaEditor, .lemma-open, .corr-edit, #keyboardPanel, .kb-fab, [data-khmer-keyboard]"))) return;
+    if (!e.detail && e.target.closest?.(".systems-bar")) return; // Keyboard toggles retain the reading being edited.
+    closeEditor(false);
+    keyboard.sync();
+    if (behind) catchUp();
+    else showFound();
+  });
   grid.addEventListener("keydown", e => { if (e.key === "Escape" && selected >= 0) { e.preventDefault(); closeEditor(); } });
   $("correctionsList").addEventListener("keydown", e => { if (e.key === "Escape" && aside !== null) { e.preventDefault(); closeEditor(); } });
   addEventListener("resize", placeEditor);
@@ -693,6 +719,11 @@
   // is back, and nothing is tried. With one, a look-up can still fail (the site is down, or a firewall or an extension
   // stops the request, which a page cannot tell apart): the line under the tick then says so, and the page goes on with
   // its built-in copy. The browser knows for certain only when there is no connection at all.
+  const onlineHint = $("onlineHelp").parentElement;
+  onlineHint.addEventListener("keydown", e => {
+    if (e.key === "Escape") onlineHint.classList.add("dismissed");
+  });
+  for (const event of ["pointerenter", "focusin"]) onlineHint.addEventListener(event, () => onlineHint.classList.remove("dismissed"));
   const HELP = $("onlineHelp").textContent, COPY = HELP.slice(HELP.indexOf("Without it, ") + 12).replace(/^./, c => c.toUpperCase());
   let unreached = false;
   const connected = () => navigator.onLine !== false;
@@ -703,8 +734,9 @@
     // shows no tooltip of its own in every browser.
     online.closest("label").title = connected() ? "" : "Unavailable: no network connection";
     $("network").replaceChildren(on ? ICONS.globe() : ICONS.shield(), on ? "Online look-up enabled" : "Offline");
-    $("network").title = on ? "Components of your text are looked up on wiktionary.org" : connected() ? "Nothing you type leaves this page" : "No network connection: nothing can leave this page";
+    $("network").title = on ? "Components of your text are looked up on wiktionary.org" : connected() ? "No online look-up" : "No network connection: nothing can leave this page";
     const help = !connected() ? "No network connection. " + COPY : unreached && online.checked ? "wiktionary.org could not be reached. " + COPY : HELP;
+    $("onlineHelp").classList.toggle("is-warning", help !== HELP);
     if ($("onlineHelp").textContent !== help) $("onlineHelp").textContent = help;
   }
   showNetwork();
@@ -735,7 +767,20 @@
 
   // ---- Start ----
   let timer;
-  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 80); });
-  $("clearBtn").addEventListener("click", () => { input.value = ""; update(); input.focus(); });
+  input.addEventListener("input", () => {
+    // Keep the selected pair when the user continues typing after it.
+    if (currentJoin && !R.normalize(input.value).replaceAll("\u200B", "").startsWith(currentJoin.prefix)) currentJoin = null;
+    // A click during the rendering delay must never open an earlier draft.
+    if (!note.hidden) showLegacy();
+    clearTimeout(timer);
+    timer = setTimeout(update, 80);
+  });
+  $("clearBtn").addEventListener("click", () => {
+    clearTimeout(timer);
+    currentJoin = null;
+    input.value = "";
+    update();
+    input.focus();
+  });
   update();
 })();

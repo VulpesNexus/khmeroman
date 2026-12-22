@@ -64,6 +64,7 @@
 }
 
 html {
+  scrollbar-gutter: stable;
   background-color: var(--bg-paper);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -80,10 +81,16 @@ body {
   overflow-x: hidden;
 }
 
-/* Header */
-.site-header {
+/* Center the column on a whole pixel so the text and frame use the same left edge
+   even when the space outside the 960px column is odd. Keep auto as a fallback. */
+.site-header, .app-shell, .site-footer, .notice {
   max-width: 960px;
   margin: 0 auto;
+  margin-inline-start: max(0px, round(nearest, 50% - 480px, 1px));
+}
+
+/* Header */
+.site-header {
   padding: 18px 24px 16px;
   display: flex;
   align-items: center;
@@ -160,8 +167,6 @@ body {
 
 /* Main Container */
 .app-shell {
-  max-width: 960px;
-  margin: 0 auto;
   padding: 0 24px 64px;
 }
 
@@ -461,7 +466,7 @@ body {
 
 /* Lemma-by-Lemma Section */
 .section-block {
-  margin-top: 32px;
+  margin-top: 18px;
 }
 
 .section-head {
@@ -935,6 +940,7 @@ details.folded-section[open] .summary-chevron {
 .corr-remove { width: 38px; height: 38px; }
 .folded-note { font-size: 15px; color: var(--ink-muted); margin-bottom: 12px; }
 .corrections-message { font-size: 15px; margin-top: 12px; }
+.how-block code { font-family: var(--font-sans); font-size: 0.92em; font-style: italic; white-space: nowrap; margin-right: 0.08em; }
 .how-block p a { color: var(--ink); text-underline-offset: 3px; }
 .how-block p a:hover { color: var(--accent-km); }
 .legend-note { flex-wrap: wrap; gap: 2px 14px; }
@@ -963,10 +969,9 @@ details.folded-section[open] .summary-chevron {
 .section-title, .card-label { font-family: var(--font-serif); font-size: 22px; font-weight: 400; line-height: 1.3; }
 /* Everything below the panels starts where the frame inside the panel does: its padding and border. */
 :root { --inset: 21px; }
-.section-block { padding-inline: var(--inset); }
 details.folded-section summary, .folded-body { padding-inline: var(--inset); }
-.results-panel .systems-bar { margin-top: 12px; padding: 0; }
-.site-footer { max-width: 960px; margin: 0 auto; padding: 0 24px 40px; font-family: var(--font-serif); font-size: 15px; line-height: 1.6; color: var(--ink-muted); }
+.results-panel .systems-bar { margin-top: 14px; padding: 0; }
+.site-footer { padding: 0 24px 40px; font-family: var(--font-serif); font-size: 15px; line-height: 1.6; color: var(--ink-muted); }
 .site-footer p { padding-inline: var(--inset); text-align: center; }
 /* Cambo has no italic: its slanted letters lean into a tall sign after them, "!" or ")". */
 .lean { margin-right: 0.12em; }
@@ -993,16 +998,16 @@ details.folded-section summary, .folded-body { padding-inline: var(--inset); }
 .lemma-open { min-width: 0; max-width: 100%; }
 .result-text:empty::before { content: "—"; color: var(--ink-muted); }
 .source-note { display: block; font-size: 14px; line-height: 1.45; color: var(--ink-muted); }
+.source-note a, .source-note a:visited { color: inherit; }
+.source-note a:hover { color: var(--accent-km); }
 /* Where the browser can, no paragraph ends on a word by itself. */
 p, li, .legend-note span { text-wrap: pretty; }
 /* Ticks the size of the text; the large ones are kept for fingers. */
 .sys-check { font-size: 15px; gap: 8px; }
 .check-box { width: 16px; height: 16px; border-radius: 3px; }
 .check-box svg { width: 11px; height: 11px; }
-.online .field-help { margin-left: 24px; }
+.lemma-khmer + .lemma-meaning { border-top: 0; padding-top: 0; margin-top: 0; }
 .how-lead { grid-column: 1 / -1; }
-/* Text as a legacy font stores it: plain letters, in the face of the transcriptions. */
-.how-block code { font-family: var(--font-sans); font-size: 0.92em; font-style: italic; white-space: nowrap; margin-right: 0.08em; }
 /* Other projects, side by side where there is room. */
 .how-list .whole { white-space: nowrap; }
 .how-list.related { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 32px; }
@@ -1014,7 +1019,22 @@ p, li, .legend-note span { text-wrap: pretty; }
   #sources { grid-template-columns: repeat(3, 1fr); }
   #sources li:nth-child(2), #sources li:nth-child(4) { grid-column: span 2; }
 }
-.online { margin-top: 16px; }
+.online { position: relative; width: fit-content; max-width: 100%; margin-top: 14px; }
+.online .field-help.is-warning { margin: 6px 0 0; }
+.online .field-help:not(.is-warning) {
+  position: absolute;
+  inset: auto auto 100% 0;
+  z-index: 2;
+  width: min(100%, 24rem);
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-btn);
+  background: var(--bg-surface);
+  color: var(--ink);
+  visibility: hidden;
+}
+.online:not(.dismissed):is(:hover, :has(:focus-visible)) .field-help { visibility: visible; }
+@media (hover: none) { .online:not(.dismissed):focus-within .field-help { visibility: visible; } }
 /* Without a network connection the tick cannot be changed. */
 .sys-check:has(input:disabled) { cursor: default; color: var(--ink-muted); }
 .sys-check input:disabled + .check-box { opacity: 0.5; }
@@ -1029,7 +1049,7 @@ p, li, .legend-note span { text-wrap: pretty; }
 .meanings i { color: var(--ink-muted); margin-right: 8px; }
 .khmer-input { field-sizing: content; min-height: 3lh; max-height: 60vh; }
 .solid { white-space: nowrap; }
-.notice { max-width: 960px; margin: 16px auto; padding: 0 24px; }
+.notice { margin-block: 16px; padding: 0 24px; }
 
 /* Responsive */
 @media (max-width: 720px) {
@@ -1088,15 +1108,14 @@ p, li, .legend-note span { text-wrap: pretty; }
     transition-duration: 0.01ms !important;
   }
 }
-/* The offer to convert text typed with a legacy font: one quiet line under the text, drawn from the hints and buttons. */
-.legacy-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle); font-family: var(--font-sans); font-size: 14px; color: var(--ink-muted); }
+/* One optional link under the input. Keep the whole action together when it wraps. */
+.legacy-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; margin-top: 0; padding-top: 14px; border-top: 1px solid var(--border-subtle); font: 14px/1.5 var(--font-sans); color: var(--ink-muted); }
+.input-resize:has(.legacy-note:not([hidden])) { min-height: calc(var(--frame) + var(--tail, 0px) + 18px); }
+.input-resize:has(.legacy-note:not([hidden])) .input-wrap { margin-bottom: 10px; }
 .legacy-note[hidden] { display: none; }
-.legacy-note .legacy-go { color: var(--ink); border-color: var(--rule); margin: 0; }
-.legacy-pick { display: inline-flex; align-items: center; gap: 6px; }
-.legacy-select { font: inherit; color: var(--ink); background: var(--bg-surface); border: 1px solid var(--rule); border-radius: var(--radius-btn); box-sizing: border-box; height: 34px; padding: 0 8px; max-width: 11.5rem; text-overflow: ellipsis; }
-.legacy-preview { flex-basis: 100%; overflow-wrap: anywhere; }
-.legacy-preview [lang="km"] { font-family: var(--font-khmer); font-size: 17px; line-height: 1.7; color: var(--ink); }
-@media (max-width: 720px) { .legacy-select { height: 44px; font-size: 16px; } }
+.legacy-note a { color: var(--ink); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.legacy-note a:hover { color: var(--accent-km); }
+@media (max-width: 720px), (pointer: coarse) { .legacy-note a { display: inline-flex; align-items: center; min-height: 44px; } }
 /* The keyboard on the screen: a small panel over the page, drawn from the cards and buttons. */
 .card-tools { display: inline-flex; align-items: center; gap: 2px; }
 .icon-btn[aria-pressed="true"] { color: var(--ink); background: var(--selected-bg); border-color: var(--border-subtle); }
@@ -1134,7 +1153,6 @@ p, li, .legend-note span { text-wrap: pretty; }
   .sys-check { font-size: 16px; gap: 9px; }
   .check-box { width: 22px; height: 22px; border-radius: var(--radius-check); }
   .check-box svg { width: 14px; height: 14px; }
-  .online .field-help { margin-left: 31px; }
 }
 
 /* The keyboard button of a field sits inside it, at its end, and the text stops short of it. */
@@ -1166,12 +1184,39 @@ p, li, .legend-note span { text-wrap: pretty; }
 .icon-btn[hidden] { display: none; }
 /* The grip of the text box sits in the card's corner, as far from its right edge as from its bottom edge (12 px), so
    that it points along the corner's own diagonal. The text keeps its place. */
-.input-card .khmer-input { display: block; width: calc(100% + 9px); margin: 0 -9px -7px 0; padding: 0 9px 7px 0; min-height: calc(3lh + 14px); }
+/* Three Khmer lines and the grip. Use the same minimum as Khmercode so that a
+   fractional zoom does not round each line separately on just one site. */
+:root { --frame: 133px; }
+@media (max-width: 720px) { :root { --frame: 117.25px; } }
+/* Resize the writing area and its footer together. The footer never scrolls with the text. */
+.card.input-card { padding-block: 14px; }
+.input-card .card-header { padding-bottom: 14px; min-height: 49px; }
+.results-panel { padding-block: 14px; }
+.results-panel .card-header { margin-bottom: 14px; }
+.input-resize {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  resize: vertical;
+  margin: -5px -9px -3px -5px;
+  padding: 5px 9px 3px 5px;
+  min-height: calc(var(--frame) + var(--tail, 0px) + 8px);
+}
+.input-resize > :last-child { flex: none; }
+.input-resize .input-wrap { flex: 1 1 auto; min-height: var(--frame); min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.input-card .khmer-input { display: block; min-width: 0; min-height: var(--frame); resize: none; }
+.input-resize[style*="height:"] .khmer-input { max-height: none; height: 100%; }
+.input-resize[style*="height:"] .input-wrap { grid-template-rows: minmax(0, 1fr); flex-basis: 0; }
+@media (max-width: 720px) {
+  .input-resize { margin-right: -4px; padding-right: 4px; }
+}
 /* The hint of the empty text box, set the same on the sister site: the Khmer sentence in the Khmer face, the English
    under it in the sans, both at the size of help text and not of the text typed. It is drawn over the box, takes no
    click, and goes at the first character. */
 .input-wrap { display: grid; }
 .input-wrap > * { grid-area: 1 / 1; }
+/* At high zoom the hint can wrap past the height limit for typed text. */
+.input-wrap textarea:placeholder-shown { max-height: none; align-self: stretch; }
 .input-hint { pointer-events: none; margin: 0; padding-right: 9px; font-family: var(--font-sans); font-size: 19px; line-height: 1.65; color: var(--ink-muted); overflow-wrap: anywhere; }
 .input-hint [lang="km"] { font-family: var(--font-khmer); }
 .khmer-input:not(:placeholder-shown) + .input-hint { display: none; }

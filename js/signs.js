@@ -42,7 +42,7 @@
   const LETTERS = {
     "ឝ": "Used only to write Sanskrit and Pali. Khmer has ស in its place.", "ឞ": "Used only to write Sanskrit and Pali. Khmer has ស in its place.",
     "ឣ": "Not used: Unicode advises against it. Write អ.", "ឤ": "Not used: Unicode advises against it. Write អា.",
-    "ឨ": "Obsolete. It is now written ឧក.", "ឲ": "A variant of ឱ, used in only two words, such as ឲ្យ, “to give”."
+    "ឨ": "Obsolete. It is now written ឧក.", "ឲ": "A variant of ឱ, used in only two words, such as ឲ្យ (“to give”)."
   };
 
   function describe(text) {

@@ -16,11 +16,13 @@ Type or paste Khmer text. Each system gets a line with a *Copy* button, and each
 
 On a computer, the keyboard button of the text box opens a Khmer keyboard on the screen, in the NiDA layout. With *Type with my own keys* ticked, the physical keys type the same letters while it is open.
 
-Text copied from an old document may be Latin letters that a legacy font drew as Khmer, such as `GkSrbBa©Úl`. The page says so, names the layout it takes the font to follow (Limon, ABC, Khek, and fourteen others), shows what the text would become, and converts it on request.
+If a passage looks like Khmer typed with a legacy font, select the link to [Khmercode](https://vulpesnexus.github.io/khmercode/). It opens in a new tab with your text. Check the conversion there, then copy the Unicode Khmer back here for transcription.
 
 Lemmas with a dotted underline are in no dictionary with a reading, so spelling rules guessed theirs. Check those first.
 
-The built-in copy of Wiktionary is refreshed every month. *Look for new and updated Wiktionary entries online*, off by default, sends the lemmas of the text to wiktionary.org and shows what was added or edited since.
+For a document, open it in Khmercode and copy the converted text here. Khmeroman accepts typed or pasted text. Offline transcription works on its own. For the local handoff, keep the two extracted sites in neighboring folders named *khmeroman* and *khmercode*, each with its own *index.html*.
+
+The built-in copy of Wiktionary is refreshed every month. *Check Wiktionary for updates*, off by default, sends the lemmas of the text to wiktionary.org and shows what was added or edited since.
 
 ## Limits
 
@@ -29,8 +31,8 @@ The built-in copy of Wiktionary is refreshed every month. *Look for new and upda
 - IPA and Wiktionary's system describe standard Khmer, not the Phnom Penh dialect.
 - Khmer script is also used for Pali and for minority languages of Cambodia. All of it is transcribed as Khmer.
 - Letters in a row that happen to spell a word are taken for the word, and an unknown word made only of bare letters is read letter by letter. A space or a correction settles either.
-- Replacing legacy text converts everything in the box but web and mail addresses: English mixed into it turns into Khmer letters too. The browser's undo brings the text back.
-- Legacy text is converted as one layout. Layouts that differ on a few codes, such as Limon and Truth, cannot be told apart from a short text; the menu lists the others.
+- The legacy check can miss short passages or mistake other text for Khmer. You can always open Khmercode from *About*.
+- The link carries the input in a URL fragment. A browser can retain it in history. For sensitive material, open Khmercode separately and paste the text there. Long passages may also need to be copied by hand.
 - Personal names are recognized by their context, so some are missed. The spelling given is the usual one, not necessarily that of the person.
 
 ## Test
@@ -51,7 +53,7 @@ The project's own code is under the [MIT License](LICENSE). These parts keep the
 - *js/phonetic.js*, ported from Wiktionary's [Module:km-pron](https://en.wiktionary.org/wiki/Module:km-pron) by its contributors, *data/wiktionary.js*, and *data/meanings.js*: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - *data/names.js*: [MIT](docs/licenses/khmer-name-romanizer-MIT.txt), copyright (c) 2026 Khmer Name Translit contributors, from [khmer-name-romanizer](https://github.com/hangsopheak/khmer-name-romanizer)
 - The layout in *js/keyboard.js*: [Unicode License](docs/licenses/Unicode-License.txt), from the "Khmer (NIDA)" keyboard of [Unicode CLDR](https://github.com/unicode-org/cldr) 42
-- *js/legacy.js* and *data/legacy.js*: packed from Khmercode, MIT; the layouts marked `older` in the data come from the Khmer Converter of the KhmerOS project, [LGPL 2.1](docs/licenses/LGPL-2.1.txt) or later, the spelling model is counted over Google's Khmer lexicon, CC BY 4.0, and the choice between the subscripts ដ and ត is drawn from that lexicon and the Chuon Nath dictionary
+- *js/legacy.js* comes from Khmercode (MIT). Run `node tools/pack.js --sync` or `--check` in the neighboring Khmercode checkout to refresh or compare the detector.
 - *data/google.js*: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted from Google's Khmer lexicon
 - *data/frequencies.js*: [MIT](docs/licenses/khmerlbdict-MIT.txt), copyright (c) 2015 SIL NRSI, from [khmerlbdict](https://github.com/silnrsi/khmerlbdict)
 - *data/chuon-nath.js*: [LGPL 2.1](docs/licenses/LGPL-2.1.txt), derived from the Chuon Nath dictionary as the Buddhist Institute's *Khmer Dictionary v2.0* holds it; see [the data notes](docs/DATA.md) for its terms

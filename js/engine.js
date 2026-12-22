@@ -300,14 +300,25 @@
     return out;
   }
 
-  function romanize(input) {
+  function romanize(input, join = null) {
     const tokens = [];
     const text = S.normalize(input);
+    let skipped = 0;
     for (let i = 0; i < text.length;) {
       // Letters first: one run of clusters, as far as they go.
       let j = i;
       for (let k; (k = clusterEnd(text, j)) > j;) j = k;
-      if (j > i) { for (const w of segment(text.slice(i, j))) tokens.push({ ...makeWord(w.text, w.known), cut: w.cut }); i = j; continue; }
+      if (j > i) {
+        // Overlapping occurrences can give the same minimum cost. Keep the
+        // clicked pair intact while applying saved rules to the rest of the run.
+        const run = text.slice(i, j), at = join ? join.start + skipped - i : -1;
+        const pinned = at >= 0 && run.startsWith(join.word, at) && fixes.words.has(join.word) && !fixes.splits.has(join.word);
+        const words = pinned ? [...segment(run.slice(0, at)), { text: join.word, known: true },
+          ...segment(run.slice(at + join.word.length))] : segment(run);
+        for (const w of words) tokens.push({ ...makeWord(w.text, w.known), cut: w.cut });
+        i = j;
+        continue;
+      }
       RE_TOKEN.lastIndex = i;
       const m = RE_TOKEN.exec(text), g = m.groups, t = m[0];
       i = RE_TOKEN.lastIndex;
@@ -317,7 +328,7 @@
         const prev = tokens.filter(x => x.type !== "space").at(-1);
         tokens.push(prev && prev.type === "word" ? { ...prev, type: "repeat", text: "ៗ", of: prev.text } : { type: "mark", text: "ៗ", same: "" });
       } else if (g.space) tokens.push({ type: "space", text: t });
-      else if (g.zero) continue;
+      else if (g.zero) { skipped += t.length; continue; }
       else if (g.vowel) {
         // ាំ is one vowel; a pair that makes none is two signs.
         for (const x of readVowel(t) ? [t] : [...t]) { const out = readVowel(x); tokens.push(out ? { type: "sign", text: x, out } : { type: "other", text: x, same: "" }); }

@@ -40,7 +40,6 @@
 <script defer src="data/names.js"></script>
 <script defer src="js/keyboard.js"></script>
 <script defer src="js/legacy.js"></script>
-<script defer src="data/legacy.js"></script>
 <script defer src="js/app.js"></script>
 <script defer src="js/wordmark.js"></script>
 </head>
@@ -72,16 +71,16 @@
         <button type="button" class="icon-btn" id="clearBtn" title="Clear" aria-label="Clear the text" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </span>
       </div>
-      <div class="input-wrap">
-        <textarea id="khmerInput" rows="4" class="khmer-input" spellcheck="false" autocapitalize="off" autocomplete="off" lang="km" aria-describedby="inputHelp" placeholder=" "></textarea>
-        <p class="input-hint" id="inputHint" aria-hidden="true"><span lang="km">បញ្ចូលអត្ថបទខ្មែរនៅទីនេះ។</span><br>Enter Khmer text here.</p>
-      </div>
-      <p class="sr-only" id="inputHelp" hidden><span lang="km">បញ្ចូលអត្ថបទខ្មែរនៅទីនេះ។</span> Enter Khmer text here.</p>
-      <div class="legacy-note" id="legacyNote" role="group" aria-labelledby="legacyText" hidden>
-        <span id="legacyText">This looks like Khmer typed with a legacy (pre-Unicode) font.</span>
-        <label class="legacy-pick">Font: <select id="legacyLayout" class="legacy-select"></select></label>
-        <button type="button" class="icon-btn legacy-go" id="legacyConvert" title="Replace with Khmer script" aria-label="Replace the text with Khmer script"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="17 3 21 7 17 11"/><line x1="3" y1="7" x2="21" y2="7"/><polyline points="7 13 3 17 7 21"/><line x1="21" y1="17" x2="3" y2="17"/></svg></button>
-        <span class="legacy-preview"><span class="legacy-label">Preview: </span><span id="legacyPreview" lang="km"></span></span>
+      <div class="input-resize">
+        <div class="input-wrap">
+          <textarea id="khmerInput" rows="4" class="khmer-input" spellcheck="false" autocapitalize="off" autocomplete="off" lang="km" aria-describedby="inputHelp" placeholder=" "></textarea>
+          <p class="input-hint" id="inputHint" aria-hidden="true"><span lang="km">បញ្ចូលអត្ថបទខ្មែរនៅទីនេះ។</span><br>Enter Khmer text here.</p>
+        </div>
+        <p class="sr-only" id="inputHelp" hidden><span lang="km">បញ្ចូលអត្ថបទខ្មែរនៅទីនេះ។</span> Enter Khmer text here.</p>
+        <div class="legacy-note" id="legacyNote" hidden>
+          <span id="legacyText">This looks like Khmer typed with a legacy (pre-Unicode) font.</span>
+          <a id="legacyLink" target="_blank" rel="noopener noreferrer"><span>Open this text in <i class="lean">Khmercode</i>?</span></a>
+        </div>
       </div>
     </div>
 
@@ -99,7 +98,7 @@
     <p id="editLive" class="sr-only" role="status"></p>
   </section>
 
-  <section class="section-block" id="lemmaSection" aria-labelledby="lemmaTitle" hidden>
+  <section class="section-block results-panel" id="lemmaSection" aria-labelledby="lemmaTitle" hidden>
     <div class="section-head">
       <h2 class="section-title" id="lemmaTitle">Breakdown</h2>
       <div class="legend-note">
@@ -109,7 +108,7 @@
     </div>
     <div class="lemma-grid" id="lemmaGrid"></div>
     <div class="online">
-      <label class="sys-check"><input type="checkbox" id="online" aria-describedby="onlineHelp"><span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Look for new and updated Wiktionary entries online</label>
+      <label class="sys-check"><input type="checkbox" id="online" aria-describedby="onlineHelp"><span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>Check Wiktionary for updates</label>
       <p class="field-help" id="onlineHelp" role="status">Sends components of your text to wiktionary.org. Without it, the built-in copy is used, which is refreshed every month.</p>
     </div>
   </section>
@@ -126,7 +125,7 @@
         <div class="corrections-actions">
           <button type="button" class="btn btn-sm" id="exportBtn">Export</button>
           <button type="button" class="btn btn-sm" id="importBtn">Import</button>
-          <input type="file" id="importFile" accept=".json,application/json" hidden>
+          <input type="file" id="importFile" accept=".json" hidden>
         </div>
         <p id="correctionsMessage" class="corrections-message" role="status"></p>
       </div>
@@ -161,7 +160,7 @@
           <div class="how-block">
             <h3>Sing Khmer</h3>
             <p>Khmer speakers have a romanization of their own. In chats and on social media, many write Khmer in Latin letters, a habit <a href="https://en.wikipedia.org/wiki/Romanization_of_Khmer" target="_blank" rel="noopener">widely known among younger Cambodians</a> as Sing Khmer.</p>
-            <p>It has no standard. People spell by ear, without accents, and shorten freely: <span lang="km">ខ្ញុំ</span>, “I”, may be <i>knhom</i>, <i>knh</i>, or <i>nh</i>, and <span lang="km">ចង់</span>, “to want”, <i>chong</i> or <i>jg</i>. English mixes in.</p>
+            <p>It has no standard. People spell by ear, without accents, and shorten freely: <span lang="km">ខ្ញុំ</span> (“I”) may be <i>knhom</i>, <i>knh</i>, or <i>nh</i>, and <span lang="km">ចង់</span> (“to want”) may be <i>chong</i> or <i>jg</i>. English mixes in.</p>
             <p><i>Khmeroman</i> does not write it, since no single spelling would be right. <a href="https://github.com/Bayon-Labs/typer" target="_blank" rel="noopener">Typer</a>, an open-source keyboard, goes the other way, from Sing Khmer to Khmer script.</p>
           </div>
           <div class="how-block">
@@ -173,9 +172,9 @@
           </div>
           <div class="how-block">
             <h3>Before Unicode</h3>
-            <p>Khmer entered Unicode in 1999, at least a decade after it was first typed on computers. Until then, and for more than ten years after, it was typed with fonts that drew Khmer letters on the codes of Latin ones.</p>
-            <p>Dozens of layouts exist, and without its font such text shows as Latin letters: <span lang="km">កម្ពុជា</span> is <code>km&lt;uCa</code> in Limon, <code>kmõuCa</code> in Khek, and <code>trØM2p</code> in FK, to name a few.</p>
-            <p>Enter a line or more of such text and <i>Khmeroman</i> names the layout that fits best and offers to replace it with Khmer script. The layouts come from <i>Khmercode</i>, a sister project that inventoried a sizable portion of these legacy fonts.</p>
+            <p>Khmer entered Unicode in 1999. By then people had been typing Khmer on computers for at least a decade, and many kept using the older fonts for years afterwards.</p>
+            <p>Those fonts drew Khmer signs in place of Latin letters and symbols. Without the font, <span lang="km">កម្ពុជា</span> appears as <code>km&lt;uCa</code> in <i>Limon</i>, <code>kmõuCa</code> in <i>Khek</i>, and <code>trØM2p</code> in <i>FK</i>.</p>
+            <p>When <i>Khmeroman</i> recognizes such text, it offers to open it in <i>Khmercode</i>. Check the conversion there, then copy the Unicode text back here for transcription.</p>
           </div>
           <div class="how-block">
             <h3>Why Google Translate Differs</h3>
@@ -184,12 +183,18 @@
           </div>
           <div class="how-block">
             <h3>Offline &amp; Private</h3>
-            <p>Everything runs in your browser, even offline. Your text stays with you, unless you turn on the online look‑up, which sends parts of it to <a href="https://en.wiktionary.org/" target="_blank" rel="noopener">wiktionary.org</a>. Following a link to an article opens that site too.</p>
+            <p>Romanization works offline. The optional <i>Khmercode</i> link carries your text in the address after the <i>#</i>. Online look‑up sends parts of your text to <a href="https://en.wiktionary.org/" target="_blank" rel="noopener">wiktionary.org</a>. Following a link to an article opens that site too.</p>
             <p><i>Khmeroman</i> is free and open source. To see how it is made or report a mistake, go to <a href="https://github.com/VulpesNexus/khmeroman" target="_blank" rel="noopener">its page on GitHub</a>.</p>
           </div>
           <div class="how-block how-lead">
             <h3>Sources</h3>
             <ul class="how-list related" id="sources"></ul>
+          </div>
+          <div class="how-block how-lead">
+            <h3>Sister Project</h3>
+            <ul class="how-list related">
+              <li><a href="../khmercode/" id="sisterLink"><i>Khmercode</i></a><span class="source-note">Converts text and documents typed with legacy Khmer fonts to Unicode. Also at <a href="https://vulpesnexus.github.io/khmercode/" target="_blank" rel="noopener">vulpesnexus.github.io/khmercode</a>.</span></li>
+            </ul>
           </div>
           <div class="how-block how-lead">
             <h3>Relevant Projects</h3>
@@ -209,7 +214,7 @@
 </main>
 
 <footer class="site-footer">
-  <p>Made by Pu Barang with love. <span class="solid">Phnom Penh, 2026.</span><br>MIT License. Version <span id="version">1.6</span>, see the <a href="https://github.com/VulpesNexus/khmeroman/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a>.</p>
+  <p>Made by Pu Barang with love. <span class="solid">Phnom Penh, 2026.</span><br>MIT License. Version <span id="version">1.7</span>, see the <a href="https://github.com/VulpesNexus/khmeroman/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a>.</p>
 </footer>
 
 <template id="editorTemplate">
@@ -231,7 +236,7 @@
     </div>
     <form id="editorForm">
       <div class="editor-edit">
-        <label class="field-label" for="editReading">Read as, in Khmer:</label>
+        <label class="field-label" for="editReading">Read as (in Khmer):</label>
         <div class="field-row">
           <div class="field-wrap">
             <input id="editReading" class="field-input" type="text" lang="km" spellcheck="false" autocomplete="off" aria-describedby="editError editHelp">

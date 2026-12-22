@@ -2,6 +2,14 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.7 — Unreleased
+
+- Offer a link to *Khmercode* when pasted text looks like legacy Khmer. Open the original text there on request, ready for conversion.
+- Keep transcription here. Remove the font menu, conversion preview, document panel, layout tables, import dictionary, and file readers.
+- Keep *Transcription* singular with any selection of systems. Show *Breakdown* in a matching panel. Joining repeated words now respects the selected occurrence.
+- *About* links to *Khmercode* in a *Sister Project* section between *Sources* and *Relevant Projects*.
+- The text frame and its hint line up with *Khmercode* even when centering leaves an odd pixel to spare.
+
 ## 1.6 — 2026-12-22
 
 - *About* has a section on Khmer before Unicode: what text typed with a legacy font is, and what the page does with it.

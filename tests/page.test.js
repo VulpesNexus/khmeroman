@@ -16,11 +16,14 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     // The question mark beside the systems opens About at what it says of them.
     await b.run(`document.getElementById("systemsHelp").click()`);
     assert.equal(await b.run(`document.getElementById("aboutDetails").open && document.activeElement.id`), "aboutSystems");
-    // About, in order; Sources and Relevant Projects are the two rows across the page; and what About says a legacy font
-    // stores is what the page reads back as the Khmer beside it.
-    assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-block h3")].map(h => h.textContent)`), ["The Khmer Language", "The Five Systems", "How Readings Are Found", "Sing Khmer", "Personal Names", "Before Unicode", "Why Google Translate Differs", "Offline & Private", "Sources", "Relevant Projects"]);
-    assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-lead .how-list.related")].map(u => u.id || "related")`), ["sources", "related"]);
-    assert.deepEqual(await b.run(`(c => [Khmercode.toUnicode(c[0], "limon"), Khmercode.toUnicode(c[1], "khek"), Khmercode.toUnicode(c[2], "fk")])([...document.querySelectorAll("#aboutDetails .how-block code")].map(x => x.textContent))`), ["កម្ពុជា", "កម្ពុជា", "កម្ពុជា"]);
+    // About retains a separate, static link without any input in it.
+    assert.deepEqual(await b.run("[...document.querySelectorAll('.how-block code')].map(c => getComputedStyle(c).fontStyle)"), ["italic", "italic", "italic"]);
+    assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-block h3")].map(h => h.textContent)`), ["The Khmer Language", "The Five Systems", "How Readings Are Found", "Sing Khmer", "Personal Names", "Before Unicode", "Why Google Translate Differs", "Offline & Private", "Sources", "Sister Project", "Relevant Projects"]);
+    assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-lead .how-list.related")].map(u => u.id || u.querySelector("a").id || "related")`), ["sources", "sisterLink", "related"]);
+    assert.deepEqual(await b.run(`[...document.querySelector("#sisterLink").closest("ul").querySelectorAll("a")].map(a => [a.textContent, a.getAttribute("href"), a.target, a.rel])`), [
+      ["Khmercode", "../khmercode/index.html", "", ""],
+      ["vulpesnexus.github.io/khmercode", "https://vulpesnexus.github.io/khmercode/", "_blank", "noopener"]
+    ]);
     // The sources: two, two, then three to a row at the full width; the date in figures, and no source says "Last copied".
     assert.deepEqual(await b.run(`[...document.querySelectorAll("#sources li")].map(l => l.querySelector("a").textContent)`), ["English Wiktionary", "Chuon Nath v2 (Buddhist Institute, 2009)", "Google Khmer lexicon", "SIL Khmer line-breaking dictionary", "khmer-name-romanizer", "Module:km-pron", "UNGEGN report"]);
     const rows = () => b.run(`(t => { const rows = new Map(); for (const l of document.querySelectorAll("#sources li")) { const y = Math.round(l.getBoundingClientRect().top); rows.set(y, (rows.get(y) || 0) + 1); } return [...rows.values()]; })()`);
@@ -30,13 +33,23 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
       await b.send("Emulation.setDeviceMetricsOverride", { width, height: 600, deviceScaleFactor: 1, mobile: true });
       const z = await b.run(`(() => { const r = s => document.querySelector(s).getBoundingClientRect(), l = r("#wordmark svg"), h = r("#systemsHelp"), p = r(".results-panel"); return { logo: l.width > 40 && l.height > 8 && l.right <= innerWidth, help: h.left >= p.left && h.right <= p.right, page: document.documentElement.scrollWidth <= width }; })()`.replace("<= width", "<= " + width));
       assert.deepEqual(z, { logo: true, help: true, page: true }, "at " + width + " px");
+      assert.ok(await b.run(`document.getElementById("khmerInput").getBoundingClientRect().bottom >= document.getElementById("inputHint").getBoundingClientRect().bottom`), width + " px hint");
       // The keys of the keyboard keep a size that shows their sign; the panel scrolls sideways to them.
       await b.run(`document.getElementById("keyboardBtn").click()`);
       assert.ok(await b.run(`(p => { const k = [...p.querySelectorAll(".kb-key")].map(e => e.getBoundingClientRect()); return Math.min(...k.map(r => r.width)) >= 15 && Math.min(...k.map(r => r.left)) >= p.getBoundingClientRect().left; })(document.querySelector(".kb-panel"))`), "keys at " + width + " px");
       await b.run(`document.getElementById("keyboardBtn").click()`);
     }
-    await b.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-    assert.deepEqual(await rows(), [2, 2, 3]);
+    for (const width of [1281, 1280]) {
+      await b.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+      assert.ok(await b.run(`(() => {
+        const left = s => document.querySelector(s).getBoundingClientRect().left;
+        const x = left(".input-card .card-label");
+        return Number.isInteger(x) && x === left(".input-hint") && x === left("#khmerInput") &&
+          x === left(".input-card .card-header") && x === left(".input-hint span");
+      })()`), width + " px text alignment");
+      assert.deepEqual(await rows(), [2, 2, 3]);
+    }
+    assert.ok(await b.run(`document.querySelector("#sisterLink").closest("li").offsetWidth === document.querySelector("#sources").offsetWidth`));
     // The second source of a pair starts where the middle column of the last row does.
     assert.deepEqual(await b.run(`[2, 4, 6].map(n => Math.round(document.querySelector("#sources li:nth-child(" + n + ")").getBoundingClientRect().left))`).then(x => new Set(x).size), 1);
     // The wordmark: a click holds it rewritten by hand, every letter of the lettering gone and every stroke drawn; a
@@ -69,13 +82,17 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.equal(await b.run(`document.querySelectorAll(".result-row a").length`), 0);
     assert.equal(await b.run(`document.querySelector(".lemma-card .article-link").href`), "https://en.wiktionary.org/wiki/" + encodeURIComponent("កម្ពុជា") + "#Khmer");
     assert.match(await b.run(`document.querySelector(".lemma-meaning").textContent`), /^Cambodia/);
+    await b.run(pick(0));
+    assert.equal(await b.run(`document.querySelector("#meanings .field-label").textContent`), "Meaning (from Wiktionary)");
     await b.type("រេមប៊ឺ");
     assert.equal(await b.run(`document.querySelectorAll("#lemmaGrid .article-link, #lemmaGrid .lemma-meaning").length < document.querySelectorAll(".lemma-card").length * 2`), true);
     await b.type("កម្ពុជា");
 
     // Names get a row only when the context shows one.
+    await b.type("រតនៈ"); await b.run(pick(0));
+    assert.equal(await b.run(`document.querySelector("#nameSpellings p").textContent`), "Rathanak, Rotanak, or Rattanak");
     await b.type("លោក សុខ វណ្ណឌី បានទៅ");
-    assert.equal(await b.run(`[...document.querySelectorAll(".result-row")].at(-1).querySelector(".sys-name").textContent`), "Names, as usually spelled");
+    assert.equal(await b.run(`[...document.querySelectorAll(".result-row")].at(-1).querySelector(".sys-name").textContent`), "Names (as usually spelled)");
     assert.match(await b.run(`[...document.querySelectorAll(".result-text")].at(-1).textContent`), /^Sok Vann?d[iy]$/);
     await b.run(`document.getElementById("namesBox").click()`);
     assert.equal(await b.run(`document.querySelectorAll(".result-row").length`), 5);
@@ -216,7 +233,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.run(join); await new Promise(r => setTimeout(r, 300));
     assert.deepEqual(await b.run(`[...document.querySelectorAll(".lemma-khmer")].map(n => n.textContent)`), ["ខ្មែរក", "ខ", "គ"]);
     // The editor stays, on the lemma just made, and says whose doing it is. A lemma of two pieces splits at once.
-    assert.deepEqual(await b.run(`[document.getElementById("editorKhmer").textContent, document.getElementById("editorStatus").textContent]`), ["ខ្មែរក", "Joined by you, read by rule"]);
+    assert.deepEqual(await b.run(`[document.getElementById("editorKhmer").textContent, document.getElementById("editorStatus").textContent]`), ["ខ្មែរក", "Joined by you (read by rule)"]);
     assert.ok(await b.run(`document.getElementById("lemmaEditor").getBoundingClientRect().right <= document.documentElement.clientWidth`));
     await b.type("ភាសា");
     await b.run(`${pick(0)}; document.getElementById("splitBtn").click()`); await new Promise(r => setTimeout(r, 300));
@@ -379,28 +396,75 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.run(`localStorage.setItem("khmeroman.corrections", JSON.stringify({ words: {}, splits: {} })); dispatchEvent(new StorageEvent("storage", { key: "khmeroman.corrections" }))`);
     await b.run(`document.getElementById("closeEditorBtn")?.click(); document.getElementById("correctionsDetails").open = false`);
     await b.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-    // Text typed with a legacy font is offered for conversion, with its layout named, and never converted unasked.
-    await b.type("GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar");
-    assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), false);
-    assert.equal(await b.run(`document.getElementById("legacyLayout").selectedOptions[0].textContent`), "Limon");
-    assert.equal(await b.run(`document.querySelectorAll(".lemma-card").length`), 0);
-    await b.run(`document.getElementById("legacyConvert").click()`); await new Promise(r => setTimeout(r, 300));
-    assert.equal(await b.run(`document.getElementById("khmerInput").value`), "អក្សរបញ្ចូល (លីម៉ូន) ខ្ញុំចង់ទៅផ្សារ");
-    assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), true);
-    assert.ok(await b.run(`document.querySelectorAll(".lemma-card").length`) > 3);
-    // The browser's own undo brings the typed text back.
-    await b.run(`document.getElementById("khmerInput").focus(); document.execCommand("undo")`); await new Promise(r => setTimeout(r, 300));
-    assert.equal(await b.run(`document.getElementById("khmerInput").value`), "GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar");
-    // A layout chosen by hand stays chosen while the text goes on, and an address in the text is left as it is.
-    await b.run(`(() => { const s = document.getElementById("legacyLayout"); s.value = "abc"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
-    await b.type("GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar https://example.com/a?b=1");
-    assert.equal(await b.run(`document.getElementById("legacyLayout").value`), "abc");
-    await b.run(`(() => { const s = document.getElementById("legacyLayout"); s.value = "limon"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
-    await b.run(`document.getElementById("legacyConvert").click()`); await new Promise(r => setTimeout(r, 300));
-    assert.equal(await b.run(`document.getElementById("khmerInput").value`), "អក្សរបញ្ចូល (លីម៉ូន) ខ្ញុំចង់ទៅផ្សារ https://example.com/a?b=1");
+    assert.deepEqual(await b.run('[typeof window.Khmercode, typeof window.KhmeromanImport, document.querySelector("#openText, #textFile, #legacyLayout, #legacyPreview, #legacyConvert"), document.getElementById("importFile").accept]'), ["undefined", "undefined", null, ".json"]);
+    for (const input of ["¢º¨ºÎƒì¥ ¨Å£¨ðº„£š÷ ¢º¨ºÎƒì¥", "GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar", "  GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar\nhttps://example.com/a?b=+&q=%23#part\nខ្មែរ  "]) {
+      await b.type(input);
+      assert.deepEqual(await b.run('(()=>{const a=document.getElementById("legacyLink");return [a.closest("#legacyNote").hidden, a.getAttribute("href"), a.target, a.rel, document.getElementById("khmerInput").value, document.querySelector("#sisterLink").hash]})()'),
+        [false, "../khmercode/index.html#text=" + encodeURIComponent(input), "_blank", "noopener noreferrer", input, ""]);
+    }
+    assert.equal(await b.run("legacyLink.querySelector('i').textContent"), "Khmercode");
+    assert.deepEqual(await b.run('[legacyText.textContent,legacyLink.textContent]'), ["This looks like Khmer typed with a legacy (pre-Unicode) font.", "Open this text in Khmercode?"]);
+    assert.deepEqual(await b.run('(()=>{const a=legacyNote.closest(".input-card").getBoundingClientRect(), b=legacyNote.closest(".input-resize").getBoundingClientRect();return [a.right-b.right,a.bottom-b.bottom]})()'),[12,12]);
+    await b.type("GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar ".repeat(2300));
+    assert.deepEqual(await b.run('[document.querySelectorAll(".result-row").length, document.querySelector("#lemmaSection").hidden, document.querySelector("#status").textContent]'), [0, true, ""]);
+    assert.equal(await b.run('document.querySelector("#legacyLink").getAttribute("href")'), "../khmercode/index.html");
+    await b.run('document.querySelector("#clearBtn").click()');
+    assert.deepEqual(await b.run('[document.querySelector("#legacyLink").hasAttribute("href"), document.querySelector("#khmerInput").value, document.activeElement.id]'), [false, "", "khmerInput"]);
+    await b.type("អក្សរបញ្ចូល (លីម៉ូន) ខ្ញុំចង់ទៅផ្សារ");
+    assert.ok(await b.run('document.querySelectorAll(".lemma-card").length') > 3);
     for (const t of ["Hello world, this is English.", "km/h and e-mail", "ភាសាខ្មែរ", "C’est l’été.", "Total: ¥1,200 (¥100 × 12)", "user123"]) { await b.type(t); assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), true, t); }
     await b.type("<img src=x onerror=alert(1)>ខ្មែរ");
     assert.equal(await b.run(`document.querySelectorAll("#resultsBox img, #lemmaGrid img").length`), 0);
     assert.deepEqual(b.errors, []);
   } finally { await b.close(); }
+});
+
+test("Breakdown has a single divider with only Names or no systems selected", { skip: !available, timeout: 120000 }, async () => {
+  const b = await open();
+  try {
+    await b.type("ខ្ញុំទៅផ្សារ");
+    assert.equal(await b.run('lemmaSection.matches(".results-panel")'), true);
+    const heading = 'document.querySelector(".results-panel .card-label").textContent';
+    assert.equal(await b.run(heading), "Transcription");
+    await b.run('Array.from(systems.querySelectorAll("input:checked:not(#namesBox)")).slice(1).forEach(x => x.click())');
+    assert.equal(await b.run('systems.querySelectorAll("input:checked:not(#namesBox)").length'), 1);
+    assert.equal(await b.run(heading), "Transcription");
+    assert.equal(await b.run('getComputedStyle(onlineHelp).visibility'), "hidden");
+    assert.equal(await b.run('online.focus(); getComputedStyle(onlineHelp).visibility'), "visible");
+    await b.run("online.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
+    assert.equal(await b.run("getComputedStyle(onlineHelp).visibility"), "hidden");
+    for (const count of [1, 0]) {
+      await b.run('Array.from(systems.querySelectorAll("input:checked")).slice(0, '+(count ? '-1' : 'undefined')+').forEach(x=>x.click())');
+      await new Promise(r => setTimeout(r, 300));
+      assert.equal(await b.run('systems.querySelectorAll("input:checked").length'), count);
+      assert.equal(await b.run(heading), "Transcription");
+      assert.match(await b.run('resultsBox.textContent'), /system below/);
+      assert.ok(await b.run('lemmaGrid.querySelectorAll(".lemma-khmer + .lemma-meaning").length'));
+      assert.equal(await b.run('getComputedStyle(lemmaGrid.querySelector(".lemma-meaning")).borderTopWidth'), "0px");
+    }
+    assert.deepEqual(b.errors, []);
+  } finally { await b.close(); }
+});
+
+test("Join with next follows the clicked occurrence when identical pairs overlap", { skip: !available, timeout: 90000 }, async () => {
+  const word = "ព្រះរាជាណាចក្រកម្ពុជា";
+  for (const i of [0, 1]) {
+    const b = await open();
+    try {
+      await b.type(word.repeat(3));
+      assert.deepEqual(await b.run(L), [word, word, word]);
+      await b.run(pick(i) + "; " + join);
+      assert.deepEqual(await b.run(L), i ? [word, word + word] : [word + word, word]);
+      assert.equal(await b.run('document.querySelector(".is-selected .lemma-khmer").textContent'), word + word);
+      assert.equal(await b.run('document.querySelector(".lemma-open[aria-expanded=true] .lemma-khmer").textContent'), word + word);
+      await b.run('document.querySelector("#editReading").click()');
+      assert.ok(await b.run('!!document.querySelector("#lemmaEditor")'));
+      const where = await b.run('(()=>{const e=document.getElementById("lemmaTitle");e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect();return {x:r.left+5,y:r.top+5}})()');
+      for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, ...where, button: "left", clickCount: 1 });
+      assert.equal(await b.run('!!document.querySelector("#lemmaEditor, .is-selected, .lemma-open[aria-expanded=true]")'), false);
+      await b.type(word.repeat(3) + "។");
+      assert.deepEqual((await b.run(L)).slice(0, 2), i ? [word, word + word] : [word + word, word]);
+      assert.deepEqual(b.errors, []);
+    } finally { await b.close(); }
+  }
 });
