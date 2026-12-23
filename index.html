@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- The page talks to no site but this one, and to it only when asked. The browser sees to it. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src https://en.wiktionary.org; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Khmeroman: the Khmer romanizer</title>
-<meta name="description" content="Transcribe Khmer text in five systems at once: the Wiktionary, UNGEGN, Geographic Department, and ALA-LC romanizations, and IPA. Runs in the browser and works offline.">
+<meta name="description" content="Transcribe Khmer text in five systems at once: the UNGEGN, Geographic Department, ALA-LC, and Wiktionary romanizations, and IPA. Runs in the browser and works offline.">
 <meta property="og:title" content="Khmeroman: the Khmer romanizer">
 <meta property="og:description" content="Transcribe Khmer text in four romanizations and IPA at once, with the meaning of each lemma. Runs in the browser and works offline.">
 <meta property="og:type" content="website">
@@ -22,7 +24,7 @@
   // Before the first paint, so that the page never flashes the other theme.
   (function () {
     var t = null;
-    try { t = JSON.parse(localStorage.getItem("khmeroman.theme")); } catch (e) {}
+    try { t = JSON.parse(localStorage.getItem("khmeroman.theme") || localStorage.getItem("khmer-romanizer.theme")); } catch (e) {}
     document.documentElement.setAttribute("data-theme", t === "dark" || t === "light" ? t : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   })();
 </script>
@@ -79,7 +81,7 @@
         <p class="sr-only" id="inputHelp" hidden><span lang="km">បញ្ចូលអត្ថបទខ្មែរនៅទីនេះ។</span> Enter Khmer text here.</p>
         <div class="legacy-note" id="legacyNote" hidden>
           <span id="legacyText">This looks like Khmer typed with a legacy (pre-Unicode) font.</span>
-          <a id="legacyLink" target="_blank" rel="noopener noreferrer"><span>Open this text in <i class="lean">Khmercode</i>?</span></a>
+          <a id="legacyLink" target="_blank" rel="noopener noreferrer" aria-label="Convert this text in Khmercode? (opens in a new tab)"><span>Convert this text in <i class="lean">Khmercode</i>?</span></a>
         </div>
       </div>
     </div>
@@ -183,7 +185,7 @@
           </div>
           <div class="how-block">
             <h3>Offline &amp; Private</h3>
-            <p>Romanization works offline. The optional <i>Khmercode</i> link carries your text in the address after the <i>#</i>. Online look‑up sends parts of your text to <a href="https://en.wiktionary.org/" target="_blank" rel="noopener">wiktionary.org</a>. Following a link to an article opens that site too.</p>
+            <p>Romanization works offline. The optional <i>Khmercode</i> link carries your text in the address after the <i>#</i>, which your browser may keep in its history. Online look‑up sends parts of your text to <a href="https://en.wiktionary.org/" target="_blank" rel="noopener">wiktionary.org</a>. Following a link to an article opens that site too.</p>
             <p><i>Khmeroman</i> is free and open source. To see how it is made or report a mistake, go to <a href="https://github.com/VulpesNexus/khmeroman" target="_blank" rel="noopener">its page on GitHub</a>.</p>
           </div>
           <div class="how-block how-lead">
@@ -256,5 +258,12 @@
   </div>
 </template>
 <noscript><p class="notice">This page needs JavaScript: the transcription is computed in your browser.</p></noscript>
+<script>
+  // Written for the oldest browsers: one too old for the page would otherwise say that it is loading, forever.
+  window.addEventListener("load", function () {
+    var box = document.querySelector("#resultsBox .results-empty");
+    if (box && (/^Loading/.test(box.textContent) || !Array.prototype.at)) box.textContent = "This page could not start. Your browser may be too old for it: try a current version of Chrome, Edge, Firefox, or Safari.";
+  });
+</script>
 </body>
 </html>

@@ -120,7 +120,8 @@
 
   // An entry found online: kept for this visit only.
   function learn({ lemma, title, readings, senses }) {
-    articles.set(lemma, [title, senses.map(([p, g]) => p + ":" + g.map(x => x.replaceAll("|", "/")).join("\x01")).join("|")]);
+    // An entry that came without its meanings keeps those already here.
+    articles.set(lemma, [title, senses.length ? senses.map(([p, g]) => p + ":" + g.map(x => x.replaceAll("|", "/")).join("\x01")).join("|") : articles.get(lemma)?.[1] || ""]);
     if (!readings.length) return;
     const e = words.get(lemma) || { n: 0, lists: 1 };
     twins.clear();

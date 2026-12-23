@@ -2,15 +2,21 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
-## 1.7 — Unreleased
+## 1.7 — 2026-12-23
 
-- Offer a link to *Khmercode* when pasted text looks like legacy Khmer. Open the original text there on request, ready for conversion.
+- Offer a link to *Khmercode* when pasted text looks like legacy Khmer. Open the original text there on request, ready for conversion. A text too long for a link is left for you to paste.
+- A text with no Khmer in it is no longer repeated under each system: a line says that no Khmer was found, and *Breakdown* stays away.
 - Keep transcription here. Remove the font menu, conversion preview, document panel, layout tables, import dictionary, and file readers.
 - Keep *Transcription* singular with any selection of systems. Show *Breakdown* in a matching panel. Joining repeated words now respects the selected occurrence.
 - *About* links to *Khmercode* in a *Sister Project* section between *Sources* and *Relevant Projects*.
 - The text frame and its hint line up with *Khmercode* even when centering leaves an odd pixel to spare.
 - The footer gives the project address, with ☆ for the at sign.
 - The same space stands between frames, around the separators, and above the footer.
+- Corrections that a browser refuses to save stay until the page is closed: a second one no longer erased the first. An import says how many of your corrections it replaced.
+- *Clear* can be undone, and a file dropped on the page no longer takes its place.
+- On a phone, a label at the top shows while words are sent to Wiktionary. An entry that arrives without its meanings keeps those already here.
+- The browser itself keeps the page from talking to any site but Wiktionary. A browser too old for the page is told so, instead of loading forever.
+- The text box is set a little tighter.
 
 ## 1.6 — 2026-12-22
 

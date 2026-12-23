@@ -73,6 +73,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.run(`document.getElementById("aboutDetails").open = false; scrollTo(0, 0)`);
     assert.equal(await b.run(`document.querySelectorAll(".examples button").length`), 3);
     await b.type("ខ្ញុំ");
+    await new Promise(r => setTimeout(r, 1000));
     assert.equal(await b.run(text("status")), "1 lemma");
     await b.type("កម្ពុជា");
     assert.deepEqual(await b.run(L), ["កម្ពុជា"]);
@@ -403,16 +404,27 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
         [false, "../khmercode/index.html#text=" + encodeURIComponent(input), "_blank", "noopener noreferrer", input, ""]);
     }
     assert.equal(await b.run("legacyLink.querySelector('i').textContent"), "Khmercode");
-    assert.deepEqual(await b.run('[legacyText.textContent,legacyLink.textContent]'), ["This looks like Khmer typed with a legacy (pre-Unicode) font.", "Open this text in Khmercode?"]);
+    assert.deepEqual(await b.run('[legacyText.textContent,legacyLink.textContent]'), ["This looks like Khmer typed with a legacy (pre-Unicode) font.", "Convert this text in Khmercode?"]);
     assert.deepEqual(await b.run('(()=>{const a=legacyNote.closest(".input-card").getBoundingClientRect(), b=legacyNote.closest(".input-resize").getBoundingClientRect();return [a.right-b.right,a.bottom-b.bottom]})()'),[12,12]);
     await b.type("GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar ".repeat(2300));
     assert.deepEqual(await b.run('[document.querySelectorAll(".result-row").length, document.querySelector("#lemmaSection").hidden, document.querySelector("#status").textContent]'), [0, true, ""]);
-    assert.equal(await b.run('document.querySelector("#legacyLink").getAttribute("href")'), "../khmercode/index.html");
+    assert.deepEqual(await b.run('[document.querySelector("#legacyLink").getAttribute("href"), legacyText.textContent, legacyLink.textContent]'),
+      ["../khmercode/index.html", "This looks like Khmer typed with a legacy (pre-Unicode) font.", "Convert this text in Khmercode?"]);
+    // The longest text a link still takes arrives whole.
+    await b.type("GkSrbBa©Úl ¬lIm:Un¦ ´cg;eTApSar ".repeat(900));
+    assert.deepEqual(await b.run('(() => { const h = legacyLink.getAttribute("href"); return [h.length > 60000, decodeURIComponent(h.slice(h.indexOf("#text=") + 6)) === khmerInput.value, resultsBox.textContent, legacyText.textContent]; })()'),
+      [true, true, "Convert your text with Khmercode and paste the output above to transcribe it.", "This looks like Khmer typed with a legacy (pre-Unicode) font."]);
     await b.run('document.querySelector("#clearBtn").click()');
     assert.deepEqual(await b.run('[document.querySelector("#legacyLink").hasAttribute("href"), document.querySelector("#khmerInput").value, document.activeElement.id]'), [false, "", "khmerInput"]);
     await b.type("អក្សរបញ្ចូល (លីម៉ូន) ខ្ញុំចង់ទៅផ្សារ");
     assert.ok(await b.run('document.querySelectorAll(".lemma-card").length') > 3);
-    for (const t of ["Hello world, this is English.", "km/h and e-mail", "ភាសាខ្មែរ", "C’est l’été.", "Total: ¥1,200 (¥100 × 12)", "user123"]) { await b.type(t); assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), true, t); }
+    for (const t of ["Hello world, this is English.", "km/h and e-mail", "ភាសាខ្មែរ", "C’est l’été.", "Total: ¥1,200 (¥100 × 12)", "user123"]) {
+      await b.type(t); assert.equal(await b.run(`document.getElementById("legacyNote").hidden`), true, t);
+      // Without Khmer, a line says so in place of the transcriptions, and there is no breakdown.
+      const none = !/[\u1780-\u17ff]/.test(t), line = "No Khmer could be identified in this text.";
+      assert.deepEqual(await b.run('(async () => [resultsBox.textContent === "' + line + '", await new Promise(r => setTimeout(() => r(document.getElementById("status").textContent === "' + line + '"), 1000)), document.querySelectorAll(".result-row").length === 0, lemmaSection.hidden])()'), [none, none, none, none], t);
+    }
+    await b.type("១២៣"); assert.equal(await b.run('document.querySelectorAll(".result-row").length > 0'), true);
     await b.type("<img src=x onerror=alert(1)>ខ្មែរ");
     assert.equal(await b.run(`document.querySelectorAll("#resultsBox img, #lemmaGrid img").length`), 0);
     assert.deepEqual(b.errors, []);
@@ -480,4 +492,34 @@ test("one gap between frames and around the separators, Breakdown included", { s
       assert.deepEqual(await b.run(gaps), [22, 22, 22, 22], width + " px, with a breakdown");
     } finally { await b.close(); }
   }
+});
+
+test("corrections outlive a browser that refuses to save, a file replaces only what it says, and nothing typed is lost by a slip", { skip: !available, timeout: 120000 }, async () => {
+  const b = await open();
+  try {
+    const load = c => b.run(`(async () => { const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(c))}], "c.json")); importFile.files = dt.files; importFile.dispatchEvent(new Event("change")); await new Promise(r => setTimeout(r, 400)); return [correctionsMessage.textContent, correctionsCount.textContent]; })()`);
+    assert.deepEqual(await load({ words: { "ស្រុក": "ស្រុង" } }), ["1 correction imported.", "(1)"]);
+    assert.deepEqual(await load({ words: { "ស្រុក": "ស្រុន", "ភូមិ": "ភូម" } }), ["2 corrections imported, 1 in place of yours.", "(2)"]);
+    // Full storage: what is kept in the page alone is still there after the next correction.
+    await b.run("window.real = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }");
+    assert.deepEqual(await load({ words: { "ផ្ទះ": "ផ្ទាស់" } }), ["1 correction imported. This browser refused to save it: it applies until the page is closed.", "(3)"]);
+    assert.equal((await load({ words: { "ទឹក": "តឹក" } }))[1], "(4)");
+    await b.run("Storage.prototype.setItem = real");
+    assert.equal((await load({ words: { "បាយ": "បាក់" } }))[1], "(5)");
+    assert.equal(await b.run("Object.keys(JSON.parse(localStorage.getItem('khmeroman.corrections')).words).length"), 5);
+    // Clear can be undone, and a file dropped on the page does not take its place.
+    await b.type("ខ្ញុំទៅផ្សារ"); await b.run("clearBtn.click()");
+    assert.deepEqual(await b.run("[khmerInput.value, document.execCommand('undo'), khmerInput.value]"), ["", true, "ខ្ញុំទៅផ្សារ"]);
+    assert.equal(await b.run("(() => { const dt = new DataTransfer(); dt.items.add(new File(['x'], 'a.txt')); return document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); })()"), false);
+    // On a small screen the label at the top shows while words are sent, and only then.
+    await b.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await b.run("window.fetch = async () => ({ ok: true, json: async () => ({ query: { pages: [] } }) })");
+    const pill = "[network.offsetWidth > 0, document.documentElement.scrollWidth <= innerWidth]";
+    assert.deepEqual(await b.run(pill), [false, true]);
+    await b.run("online.click()"); assert.deepEqual(await b.run(pill), [true, true]);
+    await b.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 700, deviceScaleFactor: 1, mobile: true });
+    assert.deepEqual(await b.run("[...document.querySelector('.site-header').querySelectorAll('button, .offline-pill')].map(e => e.getBoundingClientRect().right <= 304)"), [true, true, true]);
+    await b.run("online.click()");
+    assert.deepEqual(b.errors, []);
+  } finally { await b.close(); }
 });

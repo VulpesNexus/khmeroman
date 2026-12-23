@@ -300,7 +300,7 @@ body {
   color: var(--ink);
   font-family: var(--font-khmer);
   font-size: 24px;
-  line-height: 1.75;
+  line-height: 1.6;
   caret-color: var(--ink-strong);
 }
 
@@ -1035,6 +1035,11 @@ p, li, .legend-note span { text-wrap: pretty; }
 }
 .online:not(.dismissed):is(:hover, :has(:focus-visible)) .field-help { visibility: visible; }
 @media (hover: none) { .online:not(.dismissed):focus-within .field-help { visibility: visible; } }
+/* Browsers without :has() drop the two rules that show the focus of a card and the help of the look-up. */
+@supports not selector(:has(*)) {
+  .lemma-open:focus-visible { outline: 2px solid var(--accent-km); outline-offset: 2px; }
+  .online:not(.dismissed):focus-within .field-help { visibility: visible; }
+}
 /* Without a network connection the tick cannot be changed. */
 .sys-check:has(input:disabled) { cursor: default; color: var(--ink-muted); }
 .sys-check input:disabled + .check-box { opacity: 0.5; }
@@ -1061,7 +1066,7 @@ p, li, .legend-note span { text-wrap: pretty; }
     padding: 0 16px 48px;
   }
 
-  .offline-pill {
+  .offline-pill:not(.is-on), .pill-rest {
     display: none;
   }
 
@@ -1109,17 +1114,20 @@ p, li, .legend-note span { text-wrap: pretty; }
   }
 }
 /* One optional link under the input. Keep the whole action together when it wraps. */
-.legacy-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; margin-top: 0; padding-top: 14px; border-top: 1px solid var(--border-subtle); font: 14px/1.5 var(--font-sans); color: var(--ink-muted); }
+.legacy-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; margin-top: 0; padding-top: 13px; border-top: 1px solid var(--border-subtle); font: 14px/1.5 var(--font-sans); color: var(--ink-muted); }
 .input-resize:has(.legacy-note:not([hidden])) { min-height: calc(var(--frame) + var(--tail, 0px) + 18px); }
 .input-resize:has(.legacy-note:not([hidden])) .input-wrap { margin-bottom: 10px; }
 .legacy-note[hidden] { display: none; }
 .legacy-note a { color: var(--ink); text-underline-offset: 3px; overflow-wrap: anywhere; }
 .legacy-note a:hover { color: var(--accent-km); }
+/* The room after a slanted name is a space here and not a margin, which would cut the underline. */
+.legacy-note .lean { margin-right: 0; }
+.legacy-note .lean::after { content: "\00A0"; font-size: 0.43em; }
 @media (max-width: 720px), (pointer: coarse) { .legacy-note a { display: inline-flex; align-items: center; min-height: 44px; } }
 /* The keyboard on the screen: a small panel over the page, drawn from the cards and buttons. */
 .card-tools { display: inline-flex; align-items: center; gap: 2px; }
 .icon-btn[aria-pressed="true"] { color: var(--ink); background: var(--selected-bg); border-color: var(--border-subtle); }
-.kb-panel { position: fixed; z-index: 5; max-width: calc(100vw - 8px); overflow-x: auto; left: 0; top: 0; padding: 8px 12px 12px; background: var(--bg-surface); border: 1px solid var(--rule); border-radius: var(--radius-card); box-shadow: var(--shadow-btn-hover); font-family: var(--font-sans); }
+.kb-panel { position: fixed; z-index: 5; max-width: calc(100vw - 8px); max-height: calc(100vh - 8px); overflow: auto; left: 0; top: 0; padding: 8px 12px 12px; background: var(--bg-surface); border: 1px solid var(--rule); border-radius: var(--radius-card); box-shadow: var(--shadow-btn-hover); font-family: var(--font-sans); }
 .kb-panel[hidden] { display: none; }
 .kb-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 6px; cursor: move; touch-action: none; user-select: none; }
 .kb-title { font-family: var(--font-serif); font-size: 17px; margin-right: auto; }
@@ -1222,6 +1230,11 @@ p, li, .legend-note span { text-wrap: pretty; }
 .khmer-input:not(:placeholder-shown) + .input-hint { display: none; }
 @media (max-width: 720px) { .input-hint { font-size: 16px; line-height: 1.6; } }
 @media (max-width: 360px) { .input-hint { font-size: 15px; line-height: 1.5; } }
+/* The narrowest phones have no room for both labels at the top: while words are sent, the two icons stay. */
+@media (max-width: 374px) {
+  .header-controls:has(.is-on) { gap: 8px; }
+  .header-controls:has(.is-on) :is(.offline-pill, #themeLabel) { font-size: 0; gap: 0; }
+}
 /* Narrower than any screen, as a small window zoomed far in gives: nothing may be cut off out of reach. Text breaks
    anywhere it must, names and stored letters that were kept whole may break, the columns become one, the header's
    parts stack, and what still does not fit can be scrolled to sideways. */

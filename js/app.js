@@ -24,7 +24,7 @@
     cross: () => icon(16, 1.75, '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'),
     check: () => icon(14, 2.5, '<polyline points="20 6 9 17 4 12"/>'),
     cut: () => icon(16, 2, '<line x1="12" y1="3" x2="12" y2="21"/>'),
-    shield: () => icon(15, 1.75, '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>'),
+    globeOff: () => icon(15, 1.75, '<path d="M10.114 4.462A14.5 14.5 0 0 1 12 2a10 10 0 0 1 9.313 13.643"/><path d="M15.557 15.556A14.5 14.5 0 0 1 12 22 10 10 0 0 1 4.929 4.929"/><path d="M15.892 10.234A14.5 14.5 0 0 0 12 2a10 10 0 0 0-3.643.687"/><path d="M17.656 12H22"/><path d="M19.071 19.071A10 10 0 0 1 12 22 14.5 14.5 0 0 1 8.44 8.45"/><path d="M2 12h10"/><path d="m2 2 20 20"/>'),
     globe: () => icon(15, 1.75, '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'),
     sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
     moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
@@ -111,7 +111,8 @@
   let behind = false;
   const online = $("online"), asked = new Set(), found = [];
   let waiting;
-  let shown = new Set(store.get("shown", R.SYSTEMS.map(s => s.id)));
+  const chosen = store.get("shown", null);
+  let shown = new Set(Array.isArray(chosen) ? chosen : R.SYSTEMS.map(s => s.id));
   let fixes = cleanFixes(store.get("corrections", {}));
   R.setCorrections(fixes);
 
@@ -173,15 +174,11 @@
     if (text.length <= 65536) {
       try { encoded = encodeURIComponent(text); } catch { /* An unpaired surrogate. */ }
     }
-    const include = encoded.length > 0 && encoded.length <= 65536;
-    link.setAttribute("href", destination + (include ? "#text=" + encoded : ""));
-    const action = include ? "Open this text in Khmercode?" : "Open Khmercode and paste the text there";
-    if (note.hidden || link.textContent !== action) {
-      const [before, after] = action.split("Khmercode");
-      link.replaceChildren(el("span", {}, before, el("i", { className: include ? "lean" : "" }, "Khmercode"), after));
-      link.setAttribute("aria-label", action + " (opens in a new tab)");
+    // Past that length the link opens Khmercode without the text, which is then pasted by hand.
+    link.setAttribute("href", destination + (encoded && encoded.length <= 65536 ? "#text=" + encoded : ""));
+    if (note.hidden) {
       note.hidden = false;
-      $("legacyLive").textContent = $("legacyText").textContent + " " + action + (include ? "" : ".");
+      $("legacyLive").textContent = $("legacyText").textContent + " " + link.textContent;
     }
   }
 
@@ -193,8 +190,8 @@
     const kept = aside, typing = kept !== null ? $("editReading")?.value : null;
     closeEditor(false);
     showLegacy();
-    const legacyOnly = !note.hidden && !/[\u1780-\u17FF\u19E0-\u19FF]/.test(input.value);
-    tokens = !legacyOnly && input.value.trim() ? R.romanize(input.value, currentJoin) : [];
+    // Text with no Khmer in it has nothing to transcribe or to break down.
+    tokens = /[\u1780-\u17FF\u19E0-\u19FF]/.test(input.value) ? R.romanize(input.value, currentJoin) : [];
     $("clearBtn").hidden = !input.value;
     render();
     if (kept !== null && fixes.words[kept] !== undefined && $("correctionsDetails").open) {
@@ -203,15 +200,26 @@
     }
   }
 
+  // Spoken once the typing pauses, and only when it changes, so as not to cut into the letters read back.
+  let saying;
+  function say(text) {
+    clearTimeout(saying);
+    if (!text) { $("status").textContent = ""; return; }
+    saying = setTimeout(() => { if ($("status").textContent !== text) $("status").textContent = text; }, 900);
+  }
+
   function render() {
     const edited = $("editReading")?.value ?? null, splitOpen = !!$("splitPanel") && !$("splitPanel").hidden;
     const sys = R.SYSTEMS.filter(s => shown.has(s.id)), box = $("resultsBox");
     const people = showNames ? R.findNames(tokens) : [];
     inNames = new Set(people.flat());
     const lemmas = tokens.filter(t => t.type === "word"), guessed = lemmas.filter(t => t.source === "rules").length;
+    const none = !tokens.length && note.hidden && input.value.trim() ? "No Khmer could be identified in this text." : "";
     box.replaceChildren();
     if (!tokens.length && !note.hidden) {
-      box.append(el("div", { className: "results-empty" }, "Paste the Unicode text from ", el("i", {}, "Khmercode"), " above to transcribe it."));
+      box.append(el("div", { className: "results-empty" }, "Convert your text with ", el("i", {}, "Khmercode"), " and paste the output above to transcribe it."));
+    } else if (none) {
+      box.append(el("div", { className: "results-empty", textContent: none }));
     } else if (!tokens.length) {
       const row = el("div", { className: "examples" });
       for (const x of EXAMPLES) {
@@ -243,7 +251,7 @@
     $("lemmaSection").hidden = !grid.childElementCount;
     $("legend").hidden = !guessed;
     if (tokens.length) lookLater();
-    $("status").textContent = !tokens.length ? "" : !lemmas.length ? "No Khmer found in this text." : count(lemmas.length, "lemma", "lemmas") + (guessed ? ` (${guessed.toLocaleString("en")} guessed by rule)` : "");
+    say(!tokens.length ? none : !lemmas.length ? "No Khmer words in this text." : count(lemmas.length, "lemma", "lemmas") + (guessed ? ` (${guessed.toLocaleString("en")} guessed by rule)` : ""));
     renderFixes();
     if (selected >= 0) {
       openEditor(selected, false);
@@ -449,7 +457,7 @@
     const spellings = R.namesOf(t.text);
     if (spellings.length) {
       $("nameSpellings").hidden = false;
-      $("nameSpellings").append(el("div", { className: "field-label", textContent: "As a personal name" }), el("p", { lang: "km-Latn", textContent: new Intl.ListFormat("en-US", { type: "disjunction" }).format(spellings) }));
+      $("nameSpellings").append(el("div", { className: "field-label", textContent: "As a personal name" }), el("p", { lang: "km-Latn", textContent: Intl.ListFormat ? new Intl.ListFormat("en-US", { type: "disjunction" }).format(spellings) : spellings.join(", ") }));
     }
     const article = R.articleOf(t.text);
     if (article && article.senses.length) {
@@ -622,19 +630,21 @@
       if (String(R.segment(w).map(x => x.text)) === String(p)) f.splits = rest;
     }
   }
+  let saved = true;
   // Changes go onto a fresh copy, so that corrections made in another tab are not lost.
   function change(edit, focus, alone = false) {
     const at = selected;
-    fixes = cleanFixes(store.get("corrections", fixes));
-    const before = structuredClone(fixes);
+    // What this browser refused to save is in this page alone, and is built upon.
+    fixes = cleanFixes(saved ? store.get("corrections", fixes) : fixes);
+    const before = JSON.parse(JSON.stringify(fixes));
     edit(fixes);
     dropIdle(fixes, before, alone);
     behind = false;
-    const kept = store.set("corrections", fixes);
+    saved = store.set("corrections", fixes);
     R.setCorrections(fixes);
     update();
-    $("correctionsMessage").textContent = kept ? "" : "The correction applies now, but this browser refused to save it.";
-    if (!kept) $("correctionsDetails").open = true;
+    $("correctionsMessage").textContent = saved ? "" : "The correction applies now, but this browser refused to save it.";
+    if (!saved) $("correctionsDetails").open = true;
     (focus ? focus() : openerOf(at) || grid.querySelector(".lemma-open"))?.focus({ preventScroll: !focus });
   }
   addEventListener("storage", e => {
@@ -703,9 +713,12 @@
     let message;
     try {
       const raw = JSON.parse(await f.text()), c = cleanFixes(raw), n = size(c), lost = size(raw) - n;
-      if (n) change(x => { Object.assign(x.words, c.words); Object.assign(x.splits, c.splits); }, () => $("importBtn"));
-      message = (n ? count(n, "correction", "corrections") + " imported." : "This file holds no usable corrections.")
-        + (n && lost > 0 ? ` ${count(lost, "entry was", "entries were")} not valid and left out.` : "");
+      let over = 0;
+      const put = (mine, theirs) => { for (const w of Object.keys(theirs)) { if (mine[w] !== undefined && String(mine[w]) !== String(theirs[w])) over++; mine[w] = theirs[w]; } };
+      if (n) change(x => { put(x.words, c.words); put(x.splits, c.splits); }, () => $("importBtn"));
+      message = (n ? count(n, "correction", "corrections") + " imported" + (over ? `, ${over.toLocaleString("en")} in place of yours.` : ".") : "This file holds no usable corrections.")
+        + (n && lost > 0 ? ` ${count(lost, "entry was", "entries were")} not valid and left out.` : "")
+        + (n && !saved ? ` This browser refused to save ${n === 1 ? "it: it applies" : "them: they apply"} until the page is closed.` : "");
     } catch { message = "This file could not be read. Choose one exported from this page."; }
     e.target.value = "";
     $("correctionsMessage").textContent = message;
@@ -733,7 +746,9 @@
     // A control grayed because of the network says so where the pointer rests: on its label, since a disabled box
     // shows no tooltip of its own in every browser.
     online.closest("label").title = connected() ? "" : "Unavailable: no network connection";
-    $("network").replaceChildren(on ? ICONS.globe() : ICONS.shield(), on ? "Online look-up enabled" : "Offline");
+    $("network").replaceChildren(on ? ICONS.globe() : ICONS.globeOff(), ...(on ? ["Online", el("span", { className: "pill-rest", textContent: " look-up enabled" })] : ["Offline"]));
+    // A small screen has no room for the label, but always says that words are sent.
+    $("network").classList.toggle("is-on", on);
     $("network").title = on ? "Components of your text are looked up on wiktionary.org" : connected() ? "No online look-up" : "No network connection: nothing can leave this page";
     const help = !connected() ? "No network connection. " + COPY : unreached && online.checked ? "wiktionary.org could not be reached. " + COPY : HELP;
     $("onlineHelp").classList.toggle("is-warning", help !== HELP);
@@ -765,6 +780,12 @@
     if (at !== undefined) openerOf(at)?.focus({ preventScroll: true });
   }
 
+  // A file dropped by mistake must not take the place of the page and its text.
+  for (const type of ["dragover", "drop"]) addEventListener(type, e => {
+    if (![...(e.dataTransfer?.types || [])].includes("Files")) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = "none";
+  });
+
   // ---- Start ----
   let timer;
   input.addEventListener("input", () => {
@@ -778,9 +799,12 @@
   $("clearBtn").addEventListener("click", () => {
     clearTimeout(timer);
     currentJoin = null;
+    // Emptied as by typing, so that Undo brings the text back.
+    input.focus(); input.select();
+    try { document.execCommand("delete"); } catch { /* Not offered here. */ }
+    clearTimeout(timer);
     input.value = "";
     update();
-    input.focus();
   });
   update();
 })();
