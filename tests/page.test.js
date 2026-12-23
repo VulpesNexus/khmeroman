@@ -18,16 +18,18 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.equal(await b.run(`document.getElementById("aboutDetails").open && document.activeElement.id`), "aboutSystems");
     // About retains a separate, static link without any input in it.
     assert.deepEqual(await b.run("[...document.querySelectorAll('.how-block code')].map(c => getComputedStyle(c).fontStyle)"), ["italic", "italic", "italic"]);
-    assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-block h3")].map(h => h.textContent)`), ["The Khmer Language", "The Five Systems", "How Readings Are Found", "Sing Khmer", "Personal Names", "Before Unicode", "Why Google Translate Differs", "Offline & Private", "Sources", "Sister Project", "Relevant Projects"]);
+    assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-block h3")].map(h => h.textContent)`), ["The Khmer Language", "The Five Systems", "How Readings Are Found", "Sing Khmer", "Personal Names", "Before Unicode", "Why Google Translate Differs", "Offline & Private", "Sources & Credits", "Sister Project", "Relevant Projects"]);
     assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-lead .how-list.related")].map(u => u.id || u.querySelector("a").id || "related")`), ["sources", "sisterLink", "related"]);
     assert.deepEqual(await b.run(`[...document.querySelector("#sisterLink").closest("ul").querySelectorAll("a")].map(a => [a.textContent, a.getAttribute("href"), a.target, a.rel])`), [
       ["Khmercode", "../khmercode/index.html", "", ""],
       ["vulpesnexus.github.io/khmercode", "https://vulpesnexus.github.io/khmercode/", "_blank", "noopener"]
     ]);
-    // The sources: two, two, then three to a row at the full width; the date in figures, and no source says "Last copied".
-    assert.deepEqual(await b.run(`[...document.querySelectorAll("#sources li")].map(l => l.querySelector("a").textContent)`), ["English Wiktionary", "Chuon Nath v2 (Buddhist Institute, 2009)", "Google Khmer lexicon", "SIL Khmer line-breaking dictionary", "khmer-name-romanizer", "Module:km-pron", "UNGEGN report"]);
+    // The sources and the credit of the page: in the two columns of the blocks above; the date in figures, and no source says "Last copied".
+    assert.deepEqual(await b.run(`[...document.querySelectorAll("#sources li")].map(l => l.firstElementChild.textContent)`), ["English Wiktionary", "Chuon Nath v2 (Buddhist Institute, 2009)", "Google Khmer lexicon", "SIL Khmer line-breaking dictionary", "khmer-name-romanizer", "Module:km-pron", "UNGEGN report", "This page"]);
+    // A line under a link crosses the tails of the letters, so that the browser leaves a gap around them at every size.
+    assert.deepEqual(await b.run(`[...document.querySelectorAll("a")].filter(a => getComputedStyle(a).textDecorationLine === "underline" && !(parseFloat(getComputedStyle(a).textUnderlineOffset) <= 0.14 * parseFloat(getComputedStyle(a).fontSize))).map(a => a.textContent)`), []);
     const rows = () => b.run(`(t => { const rows = new Map(); for (const l of document.querySelectorAll("#sources li")) { const y = Math.round(l.getBoundingClientRect().top); rows.set(y, (rows.get(y) || 0) + 1); } return [...rows.values()]; })()`);
-    assert.deepEqual(await rows(), [1, 1, 1, 1, 1, 1, 1]);   // one column on a telephone
+    assert.deepEqual(await rows(), [1, 1, 1, 1, 1, 1, 1, 1]);   // one column on a telephone
     // At extreme zoom, a width under 320 px, the wordmark is still there and nothing leaves the page or its frame.
     for (const width of [300, 200, 140, 100]) {
       await b.send("Emulation.setDeviceMetricsOverride", { width, height: 600, deviceScaleFactor: 1, mobile: true });
@@ -47,11 +49,11 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
         return Number.isInteger(x) && x === left(".input-hint") && x === left("#khmerInput") &&
           x === left(".input-card .card-header") && x === left(".input-hint span");
       })()`), width + " px text alignment");
-      assert.deepEqual(await rows(), [2, 2, 3]);
+      assert.deepEqual(await rows(), [2, 2, 2, 2]);
     }
     assert.ok(await b.run(`document.querySelector("#sisterLink").closest("li").offsetWidth === document.querySelector("#sources").offsetWidth`));
-    // The second source of a pair starts where the middle column of the last row does.
-    assert.deepEqual(await b.run(`[2, 4, 6].map(n => Math.round(document.querySelector("#sources li:nth-child(" + n + ")").getBoundingClientRect().left))`).then(x => new Set(x).size), 1);
+    // The second source of a pair starts where the second column of the blocks above does.
+    assert.equal(await b.run(`new Set([...document.querySelectorAll("#sources li:nth-child(even)"), document.querySelector("#sources").closest(".how-block").previousElementSibling].map(e => Math.round(e.getBoundingClientRect().left))).size`), 1);
     // The wordmark: a click holds it rewritten by hand, every letter of the lettering gone and every stroke drawn; a
     // second click gives the lettering back. It carries no tooltip, which would cover it.
     assert.equal(await b.run(`document.querySelector(".wordmark [title]")`), null);
@@ -67,9 +69,9 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.run(`document.getElementById("wordmark").click()`);
     assert.equal(await settled("false shown 0"), "false shown 0");
     await b.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-    assert.match(await b.run(`document.querySelector("#sources li .source-note").textContent`), /^[\d,]+ entries \(\d{1,2}\/\d{1,2}\/\d{4}\)\. CC BY-SA 4\.0\.$/);
+    assert.match(await b.run(`document.querySelector("#sources li .source-note").textContent`), /^[\d,]+ entries \(as of \d{1,2}\/\d{1,2}\/\d{4}\)\. CC BY-SA 4\.0\.$/);
     assert.equal(await b.run(`document.querySelector("#sources li:nth-child(6) .source-note").textContent`), "Wiktionary’s sound rules. CC BY-SA 4.0.");
-    assert.equal(await b.run(`/The other way|Last copied|as of/.test(document.getElementById("aboutDetails").textContent)`), false);
+    assert.equal(await b.run(`/The other way|Last copied/.test(document.getElementById("aboutDetails").textContent)`), false);
     await b.run(`document.getElementById("aboutDetails").open = false; scrollTo(0, 0)`);
     assert.equal(await b.run(`document.querySelectorAll(".examples button").length`), 3);
     await b.type("ខ្ញុំ");
@@ -256,6 +258,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.equal(await b.run(`document.getElementById("khmerInput").value`), "ខ្មែរក");
     await key("⌫");
     assert.equal(await b.run(`document.getElementById("khmerInput").value`), "ខ្មែរ");
+    await new Promise(r => setTimeout(r, 200));   // the page is redrawn 80 ms after a key, which closes an editor
     // The keyboard types in the field that has the cursor. The button inside the editor's field closes a keyboard that
     // is there already and opens it there again, and Esc then closes the keyboard and leaves the editor open.
     await b.run(pick(0));
@@ -488,6 +491,10 @@ test("one gap between frames and around the separators, Breakdown included", { s
       const gaps = `(() => { const r = e => e.getBoundingClientRect(), all = [...document.querySelectorAll(".ledger-rule, .workspace > *, #lemmaSection, .folded-stack")].filter(e => e.offsetParent && e.offsetHeight > 1); return all.slice(1).map((e, i) => Math.round(r(e).top - r(all[i]).bottom)); })()`;
       await new Promise(r => setTimeout(r, 700));
       assert.deepEqual(await b.run(gaps), [22, 22, 22], width + " px, empty");
+      // The empty frame is as tall as Khmercode's: whole pixels, with the gap between frames above its capitals and under its buttons.
+      if (width > 720) assert.equal(Math.round(await b.run(`resultsBox.getBoundingClientRect().height`) * 100) / 100, 115);
+      // The frame of the transcriptions has the same space above it, with the title, as below it, with the systems.
+      if (width > 720) assert.ok(await b.run(`(() => { const f = resultsBox.getBoundingClientRect(), p = resultsBox.closest(".results-panel").getBoundingClientRect(); return Math.abs((f.top - p.top) - (p.bottom - f.bottom)) < 0.6; })()`), "one space around the frame");
       await b.type("ព្រះរាជាណាចក្រកម្ពុជា");
       assert.deepEqual(await b.run(gaps), [22, 22, 22, 22], width + " px, with a breakdown");
     } finally { await b.close(); }

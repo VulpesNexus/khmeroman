@@ -32,6 +32,9 @@
   --font-serif: 'Cambo', 'Noto Serif Khmer', 'Tinos', Georgia, serif;
   --font-sans: 'Arimo', 'Noto Serif Khmer', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-khmer: 'Noto Serif Khmer', serif;
+  /* The line under a link crosses the tails of g, p, and y, so that the browser always leaves a gap around them. Lower
+     (3 px), it only touched them, and whether a gap came was up to the size of the text and the zoom. */
+  --underline: 0.13em;
 }
 
 [data-theme="dark"] {
@@ -451,9 +454,10 @@ body {
   position: relative;
 }
 
+/* The dots of a guess run under the tails of g, p, and y: with gaps, a word such as "gyū" would lose its mark. */
 .res-lemma.is-guessed {
   text-decoration: underline dotted var(--ink-muted);
-  text-underline-offset: 4px;
+  text-underline-offset: 6px;
   text-decoration-thickness: 1.5px;
 }
 
@@ -833,7 +837,7 @@ details.folded-section[open] .summary-chevron {
 .how-list a {
   color: var(--ink);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--underline);
 }
 
 .how-list a:hover {
@@ -941,7 +945,7 @@ details.folded-section[open] .summary-chevron {
 .folded-note { font-size: 15px; color: var(--ink-muted); margin-bottom: 12px; }
 .corrections-message { font-size: 15px; margin-top: 12px; }
 .how-block code { font-family: var(--font-sans); font-size: 0.92em; font-style: italic; white-space: nowrap; margin-right: 0.08em; }
-.how-block p a { color: var(--ink); text-underline-offset: 3px; }
+.how-block p a { color: var(--ink); text-underline-offset: var(--underline); }
 .how-block p a:hover { color: var(--accent-km); }
 .legend-note { flex-wrap: wrap; gap: 2px 14px; }
 /* A card is a box with a button over it, so that the article link can be a link of its own. */
@@ -975,7 +979,7 @@ details.folded-section summary, .folded-body { padding-inline: var(--inset); }
 .site-footer p { padding-inline: var(--inset); text-align: center; }
 /* Cambo has no italic: its slanted letters lean into a tall sign after them, "!" or ")". */
 .lean { margin-right: 0.12em; }
-.site-footer a { color: inherit; text-underline-offset: 3px; }
+.site-footer a { color: inherit; text-underline-offset: var(--underline); }
 .site-footer a:hover { color: var(--accent-km); }
 .app-shell { padding-bottom: 28px; }
 .tagline { font-size: 16px; }
@@ -1011,14 +1015,12 @@ p, li, .legend-note span { text-wrap: pretty; }
 /* Other projects, side by side where there is room. */
 .how-list .whole { white-space: nowrap; }
 .how-list.related { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 32px; }
-/* The sources fill three rows of three columns: two, two, then three, the second of a pair taking two columns, so
-   that it starts where the middle column of the last row does. Narrower, they fall back to the columns above. */
 @media (min-width: 860px) {
   #systemNotes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 32px; }
   #systemNotes li { margin: 0; }
-  #sources { grid-template-columns: repeat(3, 1fr); }
-  #sources li:nth-child(2), #sources li:nth-child(4) { grid-column: span 2; }
 }
+/* The sources stand in the two columns of the blocks above, as on Khmercode, so that every edge lines up. */
+@media (min-width: 721px) { #sources { grid-template-columns: 1fr 1fr; } }
 .online { position: relative; width: fit-content; max-width: 100%; margin-top: 14px; }
 .online .field-help.is-warning { margin: 6px 0 0; }
 .online .field-help:not(.is-warning) {
@@ -1118,7 +1120,7 @@ p, li, .legend-note span { text-wrap: pretty; }
 .input-resize:has(.legacy-note:not([hidden])) { min-height: calc(var(--frame) + var(--tail, 0px) + 18px); }
 .input-resize:has(.legacy-note:not([hidden])) .input-wrap { margin-bottom: 10px; }
 .legacy-note[hidden] { display: none; }
-.legacy-note a { color: var(--ink); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.legacy-note a { color: var(--ink); text-underline-offset: var(--underline); overflow-wrap: anywhere; }
 .legacy-note a:hover { color: var(--accent-km); }
 /* The room after a slanted name is a space here and not a margin, which would cut the underline. */
 .legacy-note .lean { margin-right: 0; }
@@ -1201,6 +1203,13 @@ p, li, .legend-note span { text-wrap: pretty; }
 .input-card .card-header { padding-bottom: 14px; min-height: 49px; }
 .results-panel { padding-block: 14px; }
 .results-panel .card-header { margin-bottom: 14px; }
+/* The row of the systems is as tall as the line of the title, so that the frame has the same space above and below it.
+   For fingers, its rows keep their size. */
+@media (min-width: 721px) {
+  .results-panel .systems-bar { row-gap: 4px; }
+  .systems-bar .sys-check { min-height: 28.6px; }
+  .systems-bar .systems-help { margin-block: -1px; }
+}
 .input-resize {
   display: flex;
   flex-direction: column;
@@ -1274,3 +1283,7 @@ details.folded-section summary { padding-block: calc(var(--gap) - 7px) calc(var(
 .corrections-message:empty { margin-top: 6px; }
 /* The masked address, selected as a whole, as on Khmercode. In a footer it keeps the tone of its line. */
 .project-address { font-family: var(--font-sans); font-size: 0.94em; overflow-wrap: anywhere; user-select: all; }
+/* The empty frame keeps the gap between frames above the capitals of its sentence and under its buttons, in whole pixels,
+   on both sites alike. */
+.results-empty:has(.btn) { padding-block: calc(var(--gap) - 5px) var(--gap); }
+@media (min-width: 721px) { .examples .btn-sm { min-height: 38px; } }

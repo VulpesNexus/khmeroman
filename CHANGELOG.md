@@ -2,6 +2,12 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.7.1 — 2026-12-23
+
+- *Sources* is now *Sources & Credits*. It names the typefaces of the page and of its wordmark, with their licenses, and its columns line up with the text above them.
+- The line under a link leaves a gap around the tails of letters at every size, and the dots under a guessed reading run below them.
+- The frame of the transcriptions has the same space above and below it, and when empty the same space above and below its words, and *Online look-up enabled* has one space between its words.
+
 ## 1.7 — 2026-12-23
 
 - Offer a link to *Khmercode* when pasted text looks like legacy Khmer. Open the original text there on request, ready for conversion. A text too long for a link is left for you to paste.

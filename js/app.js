@@ -144,18 +144,21 @@
   const out = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, ...text.split(" ").flatMap((w, k) => [k ? " " : "", el("span", { className: "whole", textContent: w })]));
   // The name of a license does not break at its hyphen in a narrow column.
   const whole = note => note.split(/(CC BY(?:-SA)? \d\.\d|LGPL \d\.\d)/).map((t, k) => k % 2 ? el("span", { className: "whole", textContent: t }) : t);
-  const source = (links, note) => $("sources").append(el("li", {}, ...links, el("span", { className: "source-note" }, ...whole(note))));
-  // Two to a row, then three: the order of the rows is set here, and a source the list does not name comes after them.
-  const ORDER = ["wiktionary", "chuon-nath", "google", "frequencies", "names"], place = s => (ORDER.indexOf(s.id) + 1) || ORDER.length + 1;
-  for (const s of [...R.sources].sort((a, b) => place(a) - place(b))) {
+  // The order is set here, by importance. A source the list does not name comes after them, and the page's own credit
+  // stands last.
+  const ORDER = ["wiktionary", "chuon-nath", "google", "frequencies", "names", "km-pron", "systems"], credits = [];
+  const source = (id, links, note) => credits.push([(ORDER.indexOf(id) + 1) || ORDER.length + 1, el("li", {}, ...links, el("span", { className: "source-note" }, ...whole(note)))]);
+  for (const s of R.sources) {
     const size = s.what ? `${s.size.toLocaleString("en")} ${s.what}` : count(s.size, "entry", "entries");
     // The date of the copy in figures, month first; the monthly copy is made after the 12th, so that no date can be
     // read both ways.
-    const d = s.date && new Date(s.date), asOf = d ? ` (${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()})` : "";
-    source([out(s.url, s.name)], `${size}${asOf}. ${s.license}.`);
+    const d = s.date && new Date(s.date), asOf = d ? ` (as of ${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()})` : "";
+    source(s.id, [out(s.url, s.name)], `${size}${asOf}. ${s.license}.`);
   }
-  source([out("https://en.wiktionary.org/wiki/Module:km-pron", "Module:km-pron")], "Wiktionary’s sound rules. CC BY-SA 4.0.");
-  source([out("https://www.eki.ee/wgrs/rom1_km.pdf", "UNGEGN report"), " & ", out("https://www.loc.gov/catdir/cpso/romanization/khmer.pdf", "ALA-LC table")], "The rules of the other three systems.");
+  source("km-pron", [out("https://en.wiktionary.org/wiki/Module:km-pron", "Module:km-pron")], "Wiktionary’s sound rules. CC BY-SA 4.0.");
+  source("systems", [out("https://www.eki.ee/wgrs/rom1_km.pdf", "UNGEGN report"), " & ", out("https://www.loc.gov/catdir/cpso/romanization/khmer.pdf", "ALA-LC table")], "The rules of the other three systems.");
+  $("sources").append(...credits.sort((a, b) => a[0] - b[0]).map(c => c[1]), el("li", {}, el("span", { textContent: "This page" }),
+    el("span", { className: "source-note", textContent: "Set in Arimo, Cambo, Tinos, and Noto Serif Khmer, with handwriting after EMS Allure, all under the SIL Open Font License. The wordmark and the icon are built from AngloAngkor, a commercial font, under its license, and are not covered by the MIT License." })));
 
   // Only the fragment carries text. It stays out of the HTTP request. Open a
   // new tab so the original is still here when the reader brings back Unicode.
@@ -746,7 +749,7 @@
     // A control grayed because of the network says so where the pointer rests: on its label, since a disabled box
     // shows no tooltip of its own in every browser.
     online.closest("label").title = connected() ? "" : "Unavailable: no network connection";
-    $("network").replaceChildren(on ? ICONS.globe() : ICONS.globeOff(), ...(on ? ["Online", el("span", { className: "pill-rest", textContent: " look-up enabled" })] : ["Offline"]));
+    $("network").replaceChildren(on ? ICONS.globe() : ICONS.globeOff(), on ? el("span", {}, "Online", el("span", { className: "pill-rest", textContent: " look-up enabled" })) : "Offline");
     // A small screen has no room for the label, but always says that words are sent.
     $("network").classList.toggle("is-on", on);
     $("network").title = on ? "Components of your text are looked up on wiktionary.org" : connected() ? "No online look-up" : "No network connection: nothing can leave this page";

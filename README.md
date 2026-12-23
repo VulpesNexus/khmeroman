@@ -22,7 +22,7 @@ Lemmas with a dotted underline are in no dictionary with a reading, so spelling 
 
 For a document, open it in Khmercode and copy the converted text here. Khmeroman accepts typed or pasted text. Offline transcription works on its own. For the local handoff, keep the two extracted sites in neighboring folders named *khmeroman* and *khmercode*, each with its own *index.html*.
 
-The built-in copy of Wiktionary is refreshed every month. *Check Wiktionary for updates*, off by default, sends the lemmas of the text to wiktionary.org and uses what was added or edited since.
+The built-in copy of Wiktionary is refreshed monthly. *Check Wiktionary for updates*, off by default, sends the lemmas of the text to wiktionary.org and uses what was added or edited since.
 
 ## Limits
 
