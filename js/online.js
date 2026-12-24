@@ -30,6 +30,8 @@
     for (const d of definitions.km || []) {
       const p = { "proper noun": "name" }[d.partOfSpeech.toLowerCase()] || d.partOfSpeech.toLowerCase();
       for (const x of d.definitions || []) {
+        // {{rfdef}} asks editors for a definition: it is none itself.
+        if (/Requests_for_definitions|Template:rfdef/.test(x.definition || "")) continue;
         const g = toText(x.definition || "").replace(/\s+/gu, " ").trim();
         if (!g) continue;
         if (!senses.has(p)) senses.set(p, []);

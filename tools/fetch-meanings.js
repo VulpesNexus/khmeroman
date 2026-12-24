@@ -19,10 +19,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (const t of titles) {
     for (let k = 0; k < 6; k++) {
       const r = await fetch(O.definitionUrl(t), { headers: { "User-Agent": "Khmeroman/1.0 (data build script)" } });
-      if (r.status === 429 || r.status === 503) { await sleep(1000 * (+r.headers.get("retry-after") || 20 * (k + 1))); continue; }
+      if (r.status === 429 || r.status >= 500) { await sleep(1000 * (+r.headers.get("retry-after") || 20 * (k + 1))); continue; }
+      // 404 is an entry without a definition. Anything else must not pass for one: the entry would never be asked for again.
+      if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status} for ${t}`);
       out[t] = r.ok ? O.sensesIn(await r.json(), plain) : [];
       break;
     }
+    if (!out[t]) throw new Error("gave up on " + t);
     await sleep(1000);
   }
   fs.writeFileSync(path.join(dir, "new-meanings.json"), JSON.stringify(out));

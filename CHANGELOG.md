@@ -2,6 +2,12 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.7.2 — 2026-12-24
+
+- The editor names the Chuon Nath dictionary as the source of a reading, where its label was empty.
+- A Wiktionary entry that still waits for a translation shows no meaning, instead of the note to its editors.
+- The note on *AkaraAlpha* in *About* says what it converts: romanized Khmer.
+
 ## 1.7.1 — 2026-12-23
 
 - *Sources* is now *Sources & Credits*. It names the typefaces of the page and of its wordmark, with their licenses, and its columns line up with the text above them.
@@ -18,7 +24,7 @@ The page is released by every push to *main*. A version number moves when the pa
 - The text frame and its hint line up with *Khmercode* even when centering leaves an odd pixel to spare.
 - The footer gives the project address, with ☆ for the at sign.
 - The same space stands between frames, around the separators, and above the footer.
-- Corrections that a browser refuses to save stay until the page is closed: a second one no longer erased the first. An import says how many of your corrections it replaced.
+- Corrections that a browser refuses to save stay until the page is closed: a second one no longer erases the first. An import says how many of your corrections it replaced.
 - *Clear* can be undone, and a file dropped on the page no longer takes its place.
 - On a phone, a label at the top shows while words are sent to Wiktionary. An entry that arrives without its meanings keeps those already here.
 - The browser itself keeps the page from talking to any site but Wiktionary. A browser too old for the page is told so, instead of loading forever.

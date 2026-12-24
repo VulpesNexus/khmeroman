@@ -37,7 +37,7 @@ The built-in copy of Wiktionary is refreshed monthly. *Check Wiktionary for upda
 
 ## Test
 
-`node --test "tests/*.test.js"` needs Node.js 22 or later. The page test uses Edge or Chrome, without a window, and is skipped if neither is found.
+`node --test "tests/*.test.js"` needs Node.js 22 or later. The page test uses Edge or Chrome, without a window, and is skipped if neither is found. The test of the Wiktionary download needs Python 3, and is skipped without it.
 
 ## More
 

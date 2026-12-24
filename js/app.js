@@ -34,7 +34,7 @@
     get(k, d) { try { return JSON.parse(localStorage.getItem("khmeroman." + k) ?? localStorage.getItem("khmer-romanizer." + k)) ?? d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem("khmeroman." + k, JSON.stringify(v)); return true; } catch { return false; } }
   };
-  const SOURCE = { wiktionary: "From Wiktionary", google: "From Google’s lexicon", parts: "Put together from its parts", user: "Your correction", rules: "Guessed by rule" };
+  const SOURCE = { wiktionary: "From Wiktionary", google: "From Google’s lexicon", "chuon-nath": "From the Chuon Nath dictionary", parts: "Put together from its parts", user: "Your correction", rules: "Guessed by rule" };
   const NOTES = {
     wiktionary: "The English Wiktionary’s own system. It writes the sound, with long vowels doubled.",
     ipa: "The International Phonetic Alphabet (Standard Khmer). Slashes enclose the transcription.",

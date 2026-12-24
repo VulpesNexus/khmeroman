@@ -1,5 +1,5 @@
-const { test } = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path");
-for (const f of ["phonetic", "spelling", "signs", "engine"]) require(`../js/${f}.js`);
+const { test } = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawnSync } = require("node:child_process");
+for (const f of ["phonetic", "spelling", "signs", "engine", "online"]) require(`../js/${f}.js`);
 const D = path.join(__dirname, "..", "data");
 for (const f of fs.readdirSync(D)) (0, eval)(fs.readFileSync(path.join(D, f), "utf8"));
 const R = globalThis.KhmerRomanizer, P = globalThis.KhmerPhonetic;
@@ -60,6 +60,14 @@ test("articles and meanings", () => {
   assert.equal(R.articleOf("ឆ្លុបឃ្លាត្រ"), null);
   for (const w of ["ក", "មួយ"]) assert.ok(!["name", "letter"].includes(R.articleOf(w).senses[0][0]));
 });
+test("every dictionary that gives a reading has a label in the editor", () => {
+  const map = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8").match(/const SOURCE = \{([^}]*)\}/)[1];
+  for (const id of new Set([...R.words.values()].filter(e => e.r).map(e => e.src))) assert.ok(new RegExp(`(?:^|[\\s,"])${id}"?:`).test(map), id);
+});
+test("a request for a definition is no meaning", () => {
+  const definition = '<i>This term needs a translation to English.</i><link href="./Category:Requests_for_definitions_in_Khmer_entries#x">';
+  assert.deepEqual(globalThis.KhmerOnline.sensesIn({ km: [{ partOfSpeech: "Noun", definitions: [{ definition }, { definition: "<b>life</b>" }] }] }, h => h.replace(/<[^>]*>/g, "")), [["noun", ["life"]]]);
+});
 test("names are found by their context", () => {
   const found = t => { const k = R.romanize(t); return R.findNames(k).map(p => p.map(i => R.nameOf(k[i]).text).join(" ")); };
   assert.deepEqual(found("លោក ជា ស៊ីម ជាប្រធាន"), ["Chea Sim"]);
@@ -111,7 +119,7 @@ test("what is piled on a letter beyond a cluster of Khmer stands apart", () => {
   assert.equal(R.respell("សុី"), R.respell("ស៊ី"));
   // ឡ typed as ទ with a subscript ប
   assert.equal(R.respell("ទ្បើយ"), R.respell("ឡើយ"));
-  assert.deepEqual(R.romanize("ប្រទ្បាយ").map(t => t.systems), R.romanize("ប្រឡាយ").map(t => t.systems));
+  assert.deepEqual(R.romanize("ប្រទ្បាយ").map(t => t.out), R.romanize("ប្រឡាយ").map(t => t.out));
   assert.equal(R.respell("យុិ"), R.respell("យ៉ិ"));
   assert.ok(R.romanize("ដយុិ")[0].out.ipa);
   assert.equal(line("᧡᧿", "ipa"), "1 koet 15 roc");
@@ -165,6 +173,45 @@ test("corrections: reading, split, and join", () => {
 test("a long text stays fast", () => {
   const t = Date.now(); R.romanize("ព្រះរាជាណាចក្រកម្ពុជាជាប្រទេសមួយនៅអាស៊ីអាគ្នេយ៍ ".repeat(400));
   assert.ok(Date.now() - t < 3000, `${Date.now() - t} ms`);
+});
+
+// The two downloads of the monthly refresh, with the network and the waiting replaced.
+test("a meaning that could not be fetched stops the refresh", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "khmeroman-")), stub = path.join(dir, "stub.js"), out = path.join(dir, "new-meanings.json");
+  try {
+    fs.writeFileSync(path.join(dir, "wikt.json"), JSON.stringify({ "ខ្មែរ": { rev: 1e12, km: "" } }));
+    fs.writeFileSync(stub, "globalThis.fetch = async () => new Response('{}', { status: +process.env.STATUS }); globalThis.setTimeout = f => setImmediate(f);");
+    for (const [status, good] of [[200, true], [404, true], [403, false], [500, false], [503, false]]) {
+      fs.rmSync(out, { force: true });
+      const r = spawnSync(process.execPath, ["-r", stub, path.join(__dirname, "..", "tools", "fetch-meanings.js"), dir], { env: { ...process.env, STATUS: status }, windowsHide: true });
+      assert.deepEqual([r.status === 0, fs.existsSync(out)], [good, good], String(status));
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+const python = ["python3", "python"].find(p => spawnSync(p, ["-I", "--version"], { windowsHide: true }).status === 0);
+test("the download of the entries waits out a passing error and gives up on a lasting one", { skip: !python && "no Python 3 found" }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "khmeroman-")), stub = path.join(dir, "stub.py"), out = path.join(dir, "wikt.json");
+  try {
+    // A number is an HTTP status, 0 a dropped connection, and the last answer repeats. Exit code 9: it never gave up.
+    fs.writeFileSync(stub, `import io,json,os,runpy,sys,time,urllib.error,urllib.request
+answers=json.loads(sys.argv.pop());n=0
+def urlopen(*a,**k):
+    global n
+    r=answers[min(n,len(answers)-1)];n+=1
+    if n>500: os._exit(9)
+    if r==0: raise ConnectionResetError()
+    if isinstance(r,int): raise urllib.error.HTTPError('',r,'',{},None)
+    return io.BytesIO(json.dumps(r).encode())
+urllib.request.urlopen=urlopen;time.sleep=lambda s: None
+sys.argv.pop(0);runpy.run_path(sys.argv[0],run_name='__main__')
+`);
+    const error = code => ({ error: { code } }), good = { query: { pages: [] } };
+    for (const [answers, status] of [[[good], 0], [[429, 502, 0, good], 0], [[...Array(4).fill(error("maxlag")), good], 0], [[403], 1], [[502], 1], [[error("badvalue")], 1]]) {
+      fs.rmSync(out, { force: true });
+      const r = spawnSync(python, ["-I", stub, path.join(__dirname, "..", "tools", "fetch-wiktionary.py"), out, JSON.stringify(answers)], { windowsHide: true });
+      assert.deepEqual([r.status, fs.existsSync(out)], [status, status === 0], JSON.stringify(answers) + r.stderr);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("the footer gives the version the changelog opens with", () => {
