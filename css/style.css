@@ -408,10 +408,6 @@ body {
   border-bottom: none;
 }
 
-.result-row.is-hidden {
-  display: none;
-}
-
 .result-meta {
   display: flex;
   align-items: baseline;
@@ -571,10 +567,6 @@ body {
   gap: 6px;
 }
 
-.lemma-reading-line.is-hidden {
-  display: none;
-}
-
 .lemma-sys-tag {
   font-size: 11px;
   font-weight: 700;
@@ -649,12 +641,6 @@ body {
   gap: 4px;
 }
 
-.field-group label {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink-muted);
-}
-
 .field-input {
   font-family: var(--font-sans);
   font-size: 17px;
@@ -671,15 +657,7 @@ body {
   background: var(--bg-surface);
 }
 
-.editor-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-/* Folded Accordions (Your corrections & How it works) */
+/* Folded sections (Corrections and About) */
 .folded-stack {
   margin-top: 36px;
   border-top: 2px solid var(--rule);
