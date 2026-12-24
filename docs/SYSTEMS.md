@@ -38,7 +38,7 @@ Google Translate's romanization follows none of these systems, and no descriptio
 
 ## Sing Khmer
 
-The informal romanization of chats has no standard, so it is described in the page and not written by it. Sources: [Romanization of Khmer](https://en.wikipedia.org/wiki/Romanization_of_Khmer), which cites Joshua Wilwohl's research, and the spellings recorded by [Typer](https://github.com/Bayon-Labs/typer) (MIT). [Samdei Type](https://github.com/Samdei-Labs/samdei-type) and [AkaraAlpha](https://github.com/netra-ai-lab/Romanized-Khmer-to-Khmer-Transliteration) also convert it to Khmer script.
+The informal romanization of chats has no standard, so it is described in the page and not written by it. Sources: [Romanization of Khmer](https://en.wikipedia.org/wiki/Romanization_of_Khmer), which cites Joshua Wilwohl's research, and the spellings recorded by [Typer](https://github.com/Bayon-Labs/typer) (MIT). [Samdei Type](https://github.com/Samdei-Labs/samdei-type) and [AkaraAlpha](https://github.com/netra-ai-lab/AkaraAlpha) also convert it to Khmer script.
 
 ## Letters, signs, and what is no cluster
 

@@ -2,7 +2,7 @@
  * Port of Wiktionary's Module:km-pron to JavaScript.
  * Source: https://en.wiktionary.org/wiki/Module:km-pron (CC BY-SA 4.0).
  * Takes a Khmer respelling and returns Wiktionary's romanization or IPA.
- * Keep the behavior identical to the module: tests/phonetic.test.js compares the two.
+ * Keep the behavior identical to the module: docs/SYSTEMS.md tells how the two were compared, on revision 91327174.
  */
 (function (root) {
   "use strict";

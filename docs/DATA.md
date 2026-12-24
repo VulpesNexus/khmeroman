@@ -31,14 +31,14 @@ The entries come from the Buddhist Institute's *Khmer Dictionary v2.0* (program 
 
 1. `python -I tools/fetch-wiktionary.py <folder>/wikt.json`. Wiktionary limits the rate, so it takes a while.
 2. `node tools/fetch-meanings.js <folder>` gets the meanings of entries that are new or were edited since *data/meanings.js* was built. The file names the newest revision it was built from.
-3. To rebuild the other data as well, put in the same folder: *km/data/lexicon.tsv* of Google's lexicon as *google.tsv*; the *src* folder of khmerlbdict as *khmerlbdict*; and *chuon-nath-v20.tsv*, made by `python -I tools/chuon-nath-v20.py <KhmerDictionary2.exe> <folder>/chuon-nath-v20.tsv`.
+3. To rebuild the other data as well, put in the same folder: *km/data/lexicon.tsv* of Google's lexicon as *google.tsv*; *src/token-data.ts* of khmer-name-romanizer as *names.ts*; the *src* folder of khmerlbdict as *khmerlbdict*; and *chuon-nath-v20.tsv*, made by `python -I tools/chuon-nath-v20.py <KhmerDictionary2.exe> <folder>/chuon-nath-v20.tsv`.
 4. `node tools/build-data.js <folder>`. A file whose source is absent is left as it is. The monthly refresh rebuilds the Wiktionary files only: a word that comes in then has no count in *data/frequencies.js* until that file is rebuilt by hand.
 
-On GitHub, *.github/workflows/refresh-data.yml* does steps 1, 2, and 4 on the fourth of each month, and commits the result if the tests pass. New entries, edited readings, and edited meanings are all taken over. The first set came from [kaikki.org](https://kaikki.org/dictionary/Khmer/), extracted on 2026-10-30 from the dump of 2026-10-01; kaikki.org marks that file as deprecated, so the refresh does not use it. The entries edited between that dump and 2026-12-17 were fetched again.
+On GitHub, *.github/workflows/refresh-data.yml* does steps 1, 2, and 4 on the 18th of each month, and commits the result if the tests pass. New entries, edited readings, and edited meanings are all taken over. The first set came from [kaikki.org](https://kaikki.org/dictionary/Khmer/), extracted on 2026-10-30 from the dump of 2026-10-01; kaikki.org marks that file as deprecated, so the refresh does not use it. The entries edited between that dump and 2026-12-17 were fetched again.
 
 ## New and updated entries, online
 
-When the visitor turns it on, *js/online.js* asks Wiktionary about the lemmas of the text, at most 50 at a time, after a pause in the typing. A lemma that is new, or was edited since the copy was made, gets its link, meaning, and reading for the visit. Failures are silent. A new compound of known words is still split into them until the next refresh, since its parts are what the page asks about.
+When the visitor turns it on, *js/online.js* asks Wiktionary about the lemmas of the text, at most 50 at a time, after a pause in the typing. A lemma that is new, or was edited since the copy was made, gets its link, meaning, and reading for the visit. When wiktionary.org cannot be reached, a line under the tick says so and the built-in copy is used. An entry whose meaning cannot be fetched keeps the one already here, if any. A new compound of known words is still split into them until the next refresh, since its parts are what the page asks about.
 
 ## Accuracy
 
