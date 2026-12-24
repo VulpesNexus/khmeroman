@@ -780,7 +780,7 @@ details.folded-section[open] .summary-chevron {
   flex-wrap: wrap;
 }
 
-/* How it works */
+/* About */
 .how-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

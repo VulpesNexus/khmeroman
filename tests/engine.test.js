@@ -192,21 +192,25 @@ const python = ["python3", "python"].find(p => spawnSync(p, ["-I", "--version"],
 test("the download of the entries waits out a passing error and gives up on a lasting one", { skip: !python && "no Python 3 found" }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "khmeroman-")), stub = path.join(dir, "stub.py"), out = path.join(dir, "wikt.json");
   try {
-    // A number is an HTTP status, 0 a dropped connection, and the last answer repeats. Exit code 9: it never gave up.
-    fs.writeFileSync(stub, `import io,json,os,runpy,sys,time,urllib.error,urllib.request
+    // A number is an HTTP status, 0 a dropped connection, -1 one dropped in the middle of the answer, a text the answer as it stands, and the last answer repeats. Exit code 9: it never gave up.
+    fs.writeFileSync(stub, `import http.client,io,json,os,runpy,sys,time,urllib.error,urllib.request
 answers=json.loads(sys.argv.pop());n=0
+class Cut:
+    def read(self): raise http.client.IncompleteRead(b'{')
 def urlopen(*a,**k):
     global n
     r=answers[min(n,len(answers)-1)];n+=1
     if n>500: os._exit(9)
     if r==0: raise ConnectionResetError()
+    if r==-1: return Cut()
+    if isinstance(r,str): return io.BytesIO(r.encode())
     if isinstance(r,int): raise urllib.error.HTTPError('',r,'',{},None)
     return io.BytesIO(json.dumps(r).encode())
 urllib.request.urlopen=urlopen;time.sleep=lambda s: None
 sys.argv.pop(0);runpy.run_path(sys.argv[0],run_name='__main__')
 `);
     const error = code => ({ error: { code } }), good = { query: { pages: [] } };
-    for (const [answers, status] of [[[good], 0], [[429, 502, 0, good], 0], [[...Array(4).fill(error("maxlag")), good], 0], [[403], 1], [[502], 1], [[error("badvalue")], 1]]) {
+    for (const [answers, status] of [[[good], 0], [[429, 502, 0, -1, '{"query"', good], 0], [[...Array(4).fill(error("maxlag")), good], 0], [[403], 1], [[502], 1], [[-1], 1], [["{"], 1], [[error("badvalue")], 1]]) {
       fs.rmSync(out, { force: true });
       const r = spawnSync(python, ["-I", stub, path.join(__dirname, "..", "tools", "fetch-wiktionary.py"), out, JSON.stringify(answers)], { windowsHide: true });
       assert.deepEqual([r.status, fs.existsSync(out)], [status, status === 0], JSON.stringify(answers) + r.stderr);

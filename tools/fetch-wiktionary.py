@@ -1,5 +1,5 @@
 # Downloads the Khmer section of every Wiktionary entry with a pronunciation. Usage: python -I fetch-wiktionary.py wikt.json
-import urllib.request,urllib.parse,json,re,sys,time
+import http.client,urllib.request,urllib.parse,json,re,sys,time
 sys.stdout.reconfigure(encoding='utf-8')
 out=sys.argv[1];cont={};res={};n=0;bad=0
 def get(p):
@@ -8,7 +8,8 @@ def get(p):
         except urllib.error.HTTPError as e:
             if e.code!=429 and e.code<500: raise
             w=int(e.headers.get('Retry-After') or 0) or 20*(a+1);print('wait',w,flush=True);time.sleep(w)
-        except OSError: print('no answer',flush=True);time.sleep(20*(a+1))
+        # An answer cut off in the middle is an HTTPException, or a ValueError when it only fails to parse.
+        except (OSError,ValueError,http.client.HTTPException): print('no answer',flush=True);time.sleep(20*(a+1))
     raise SystemExit('gave up')
 while True:
     p=dict(action='query',generator='categorymembers',gcmtitle='Category:Khmer terms with IPA pronunciation',gcmlimit=50,gcmnamespace=0,prop='revisions',rvprop='content|ids',rvslots='main',format='json',formatversion=2,maxlag=5,**cont)
