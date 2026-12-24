@@ -218,3 +218,17 @@ test("the footer gives the version the changelog opens with", () => {
   const root = path.join(__dirname, ".."), read = f => fs.readFileSync(path.join(root, f), "utf8");
   assert.equal(read("index.html").match(/<span id="version">([^<]+)<\/span>/)[1], read("CHANGELOG.md").match(/^## (\S+)/m)[1]);
 });
+
+test("the two lightest text colors reach a contrast of 4.5:1 in both themes", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "css", "style.css"), "utf8");
+  const light = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const color = name => [...css.matchAll(new RegExp(`--${name}: (#[0-9a-f]{6});`, "g"))].map(m => light(m[1]));
+  for (const ink of ["ink-muted", "ink-quiet"]) for (const ground of ["bg-paper", "bg-surface", "bg-panel"]) {
+    const inks = color(ink), grounds = color(ground);
+    assert.deepEqual([inks.length, grounds.length], [2, 2]);
+    inks.forEach((a, i) => {
+      const ratio = (Math.max(a, grounds[i]) + 0.05) / (Math.min(a, grounds[i]) + 0.05);
+      assert.ok(ratio >= 4.5, `${ink} on ${ground}, ${i ? "dark" : "light"}: ${ratio.toFixed(2)}`);
+    });
+  }
+});
