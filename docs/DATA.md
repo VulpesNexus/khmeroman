@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | *data/wiktionary.js* | Khmer entries of the English Wiktionary | CC BY-SA 4.0 | Headwords and respellings |
 | *data/meanings.js* | The same entries | CC BY-SA 4.0 | Titles, and English senses by part of speech |
-| *data/google.js* | [Google's Khmer lexicon](https://github.com/google/language-resources/tree/master/km/data) | CC BY 4.0 | Headwords, with phonemes converted to respellings |
+| *data/google.js* | [Google's Khmer lexicon](https://github.com/google/language-resources/tree/master/km/data), copyright 2018 Google Inc. | CC BY 4.0 | Headwords, with phonemes converted to respellings |
 | *data/names.js* | [khmer-name-romanizer](https://github.com/hangsopheak/khmer-name-romanizer) | MIT | Parts of personal names and their usual spellings |
 | *data/chuon-nath.js* | Chuon Nath dictionary, as the Buddhist Institute's *Khmer Dictionary v2.0* (2009) holds it | LGPL 2.1 | Headwords, word counts, and the dictionary's own respellings; no definition |
 | *data/frequencies.js* | [SIL's Khmer line-breaking dictionary](https://github.com/silnrsi/khmerlbdict): a frequency list from SEAlang, two Bible versions, and three books | MIT | How often each word is used, for the words another dictionary has |
