@@ -10,6 +10,92 @@ test("every stored reading can be converted", () => {
   for (const [w, e] of R.words) if (e.r) for (const r of R.readingsOf(w)) if (P.convert(r, "ipa") === null) bad.push(w + " " + r);
   assert.deepEqual(bad, []);
 });
+// The rules of spelling are tested on small dictionaries of their own: a new entry of Wiktionary must never break them,
+// since the monthly refresh publishes nothing when a test fails.
+const { KhmerPhonetic, KhmerSpelling, KhmerSigns } = globalThis, ENGINE = fs.readFileSync(path.join(__dirname, "..", "js", "engine.js"), "utf8");
+function small({ wiktionary = "", google = "", chuon = "", articles = "", names = "", forms = [], notes = [] }) {
+  const ctx = { KhmerPhonetic, KhmerSpelling, KhmerSigns };
+  require("node:vm").runInNewContext(ENGINE, ctx);
+  const r = ctx.KhmerRomanizer;
+  if (wiktionary) r.addDictionary({ id: "wiktionary", rank: 1 }, wiktionary);
+  if (google) r.addDictionary({ id: "google", rank: 3 }, google);
+  if (chuon) r.addDictionary({ id: "chuon-nath", rank: 4 }, chuon);
+  if (articles) r.addMeanings(articles);
+  if (names) r.addNames({ id: "names" }, names);
+  r.addReviewed({ forms, notes });
+  return Object.assign(r, { say: (w, s = "wiktionary") => r.lineFor(r.romanize(w), s) });
+}
+
+test("an unlisted spelling with ្ត or ្ដ sounds as the listed one and has its article; ALA-LC writes what is typed", () => {
+  const r = small({ wiktionary: "ក្ដាម\t=\nបណ្ដាញ\t=\nប៉ុន្តែ\t=\nផ្ដល់\tផ្ដល់", google: "ក្ដាម\t*\nបណ្ដាញ\t*\nប៉ុន្តែ\t*\nស្ដាប់\t*", chuon: "ស្ដាប់\t=", articles: "ក្ដាម\t\tnoun:crab\nប៉ុន្តែ\t\tconjunction:but" });
+  for (const [typed, listed, sound] of [["ក្តាម", "ក្ដាម", "kdaam"], ["បណ្តាញ", "បណ្ដាញ", "bɑndaañ"], ["ប៉ុន្ដែ", "ប៉ុន្តែ", "pontae"], ["ស្តាប់", "ស្ដាប់", "sdap"]]) {
+    assert.equal(r.say(typed), sound);
+    for (const s of ["ipa", "ungegn", "geographic"]) assert.equal(r.say(typed, s), r.say(listed, s), typed + " " + s);
+    assert.notEqual(r.say(typed, "alalc"), r.say(listed, "alalc"));
+    assert.equal(r.romanize(typed)[0].text, typed);
+    assert.equal(r.readingsOf(typed, { stored: true }), null);
+  }
+  assert.deepEqual([r.say("ក្តាម", "alalc"), r.say("ក្ដាម", "alalc")], ["ktām", "kṭām"]);
+  for (const [typed, listed] of [["ក្តាម", "ក្ដាម"], ["ប៉ុន្ដែ", "ប៉ុន្តែ"]]) assert.equal(r.articleOf(typed).title, listed);
+  assert.equal(r.articleOf("ក្តាម", { stored: true }), null);
+  r.setCorrections({ words: { "ក្តាម": "កា" } });
+  assert.equal(r.say("ក្តាម"), "kaa");
+});
+
+test("a listed word, and what only one list has, keep the sound of their own spelling", () => {
+  const r = small({ google: "ស្តុក\t*\nស្ដុក\t*\nស្ដេប\t*\nក្ដិប\t*", chuon: "ស្ដុក\t=", articles: "ស្ដុក\t\tnoun:other" });
+  assert.equal(r.say("ស្តុក"), "stok"); // stock
+  assert.equal(r.articleOf("ស្តុក"), null);
+  assert.equal(r.say("ស្តេប"), "steep");
+  assert.equal(r.say("ក្តិប"), "kdəp");
+});
+
+test("a subscript ត is said d under a first letter and under ណ where no one respelled it, but not in loans with ស្ត", () => {
+  const r = small({ wiktionary: "អណ្តូង\t=\nស្តង់\t=\nផ្តោត\tព្ដោត\nបន្ត\t=", google: "ផ្តក់\t*" });
+  for (const [w, sound] of [["អណ្តូង", "ʼɑndoung"], ["ស្តង់", "stɑng"], ["ផ្តោត", "pdaot"], ["បន្ត", "bɑntɑɑ"], ["ផ្តក់", "phtɑk"], ["ក្តួយ", "kduəy"]]) assert.equal(r.say(w), sound, w);
+  assert.equal(r.romanize("ក្តួយ")[0].source, "rules");
+  assert.equal(r.say("ក្តួយ", "alalc"), "ktuay");
+  // The same for an entry found online, which comes with its title for a reading.
+  r.learn({ lemma: "ក្តួយ", title: "ក្តួយ", readings: ["ក្តួយ"], senses: [["noun", ["x"]]] });
+  assert.equal(r.say("ក្តួយ"), "kduəy");
+  assert.equal(r.articleOf("ក្តួយ").title, "ក្តួយ");
+  assert.equal(r.romanize("ក្តួយ")[0].source, "wiktionary");
+});
+
+test("the Chuon Nath notes with ុ័ are read, but for those under review", () => {
+  const chuon = "ល័ព្ធ\tលុ័ប\nរេប័ស\tរេ-បុ័ស\nឧបច្ឆេទ\tអ៊ុបុ័ច-ឆេទៈ\nរជ្ជប្បវេណី\tរុ័ច-ជ័ប-បៈវេនី";
+  const r = small({ chuon, notes: [["ឧបច្ឆេទ", ["អ៊ុ-ប៉័ច-ឆែត"]], ["រជ្ជប្បវេណី", null]] });
+  assert.deepEqual([r.say("ល័ព្ធ"), r.say("រេប័ស"), r.say("ឧបច្ឆេទ")], ["lap", "reipah", "ʼupacchaet"]);
+  assert.deepEqual([...r.readingsOf("ល័ព្ធ", { stored: true })], ["លុ័ប"]);
+  assert.equal(r.romanize("ល័ព្ធ")[0].source, "chuon-nath");
+  assert.equal(r.romanize("រជ្ជប្បវេណី")[0].source, "rules");
+  // A dictionary that comes before it has the last word.
+  assert.equal(small({ chuon, google: "ឧបច្ឆេទ\tកា", notes: [["ឧបច្ឆេទ", ["អ៊ុ-ប៉័ច-ឆែត"]]] }).say("ឧបច្ឆេទ"), "kaa");
+});
+
+test("a reviewed form gives the article of its word and says what it is, until it has an article of its own", () => {
+  const base = { google: "ង៉ៃ\t*\nអ្ហែង\t*", articles: "ថ្ងៃ\t\tnoun:day\x01sun\nឯង\t\tpronoun:you\x01I|particle:indeed", forms: [["ង៉ៃ", "ថ្ងៃ", "short form of"], ["អ្ហែង", "ឯង", "informal form of", "you"], ["មើ", "មើល", "short form of"]] };
+  const r = small(base), a = r.articleOf("ង៉ៃ");
+  assert.deepEqual([a.title, a.form, a.senses[0][1][0], r.say("ង៉ៃ")], ["ថ្ងៃ", "short form of", "day", "ngay"]);
+  assert.equal(JSON.stringify(r.articleOf("អ្ហែង").senses), '[["pronoun",["you"]]]');
+  assert.equal(r.articleOf("ថ្ងៃ").form, undefined);
+  assert.equal(r.articleOf("ង៉ៃ", { stored: true }), null);
+  assert.equal(r.articleOf("មើ"), null); // its word has no article
+  r.learn({ lemma: "ង៉ៃ", title: "ង៉ៃ", readings: [], senses: [["noun", ["own"]]] });
+  assert.deepEqual([r.articleOf("ង៉ៃ").title, r.articleOf("ង៉ៃ").form], ["ង៉ៃ", undefined]);
+  assert.equal(small({ ...base, names: "ង៉ៃ\tNgai" }).articleOf("ង៉ៃ"), null);
+});
+
+test("the reviewed list is well formed", t => {
+  const ctx = {}, seen = new Set(), same = w => assert.equal(R.normalize(w), w);
+  require("node:vm").runInNewContext(fs.readFileSync(path.join(D, "reviewed.js"), "utf8"), { KhmerRomanizer: { addReviewed: x => Object.assign(ctx, x) } });
+  for (const [w, head, form] of ctx.forms) { same(w); same(head); assert.ok(form && w !== head && !seen.has(w), w); seen.add(w); }
+  for (const [w, readings] of ctx.notes) { same(w); for (const r of readings || []) assert.ok(R.readWord(w, r).ipa, w); }
+  // Said, not failed: such a line has done its work and can be deleted.
+  const done = ctx.forms.filter(([w]) => R.articleOf(w, { stored: true })).map(x => x[0]);
+  if (done.length) t.diagnostic("have an article of their own now: " + done.join(" "));
+});
+
 test("words are separated and punctuation is attached", () => {
   assert.equal(line("ភាសាខ្មែរ។", "alalc"), "bhāsā khmaer.");
   assert.equal(line("ខ្ញុំ (ខ្មែរ)", "alalc"), "khñuṃ (khmaer)");

@@ -37,18 +37,43 @@
       if (w.length > longest) longest = w.length;
     }
   }
-  // ្ដ and ្ត look the same in print and are typed for each other: វត្ដ is វត្ត.
+  // ្ដ and ្ត look the same in print and are typed for each other: វត្ដ is វត្ត. A spelling without a reading of its own
+  // is read from the listed one.
   const twins = new Map(), fold = w => w.replaceAll("\u17D2ដ", "\u17D2ត");
-  function entryOf(word) {
+  function twinOf(word) {
     const e = words.get(word);
-    if (e && e.r || !word.includes("\u17D2")) return e;
-    if (!twins.size) for (const [w, x] of words) if (w.includes("\u17D2") && (x.r || !twins.has(fold(w)))) twins.set(fold(w), x);
-    return twins.get(fold(word)) || e;
+    if (e && e.r || !word.includes("\u17D2")) return word;
+    if (!twins.size) for (const [w, x] of words) if (w.includes("\u17D2") && (x.r || !twins.has(fold(w)))) twins.set(fold(w), w);
+    return twins.get(fold(word)) || word;
   }
-  function readingsOf(word) {
-    const e = entryOf(word);
+  const entryOf = word => words.get(twinOf(word));
+  // An unlisted spelling also sounds as the listed one: ក្តាម is ក្ដាម, kdaam. What only one list has may be a foreign
+  // name spelled by ear, and stays as typed, but not after ក, where every list says d.
+  function headwordOf(word) {
+    const head = twinOf(word);
+    return head !== word && !words.has(word) && (words.get(head).lists > 1 || word.startsWith("ក\u17D2ត")) ? head : word;
+  }
+  // A subscript ត is said d under the first letter of a word, but for loans with ស្ត, and under ណ. The editors of
+  // Wiktionary respell such entries with ដ; this stands in where one did not, and for words no list has.
+  const heard = w => w.replace(/^([^ស])\u17D2ត(?!\u17D2)/u, "$1\u17D2ដ").replace(/ណ\u17D2ត(?!\u17D2)/gu, "ណ\u17D2ដ");
+
+  // What data/reviewed.js holds: words that belong to another entry, and notes the rules below would misread.
+  const forms = new Map(), notes = new Map();
+  function addReviewed(x) {
+    for (const [w, head, form, gloss] of x.forms) forms.set(w, { head, form, gloss });
+    for (const [w, readings] of x.notes) notes.set(w, readings);
+  }
+
+  // "stored" gives the entry as the data files have it, for whoever builds on them.
+  function readingsOf(word, { stored = false } = {}) {
+    const e = stored ? words.get(word) : entryOf(word);
     if (!e || !e.r) return null;
-    return e.r.split("|").map(x => x === "=" ? word : x === "*" ? S.respell(word) : x).filter(Boolean);
+    const head = stored ? word : headwordOf(word), chuon = e.src === "chuon-nath";
+    if (!stored && chuon && notes.get(word)) return notes.get(word);
+    return e.r.split("|").map(x => x === "=" ? head : x === "*" ? S.respell(head) : x).filter(Boolean).map(r =>
+      stored ? r : e.src === "wiktionary" && r === head ? heard(r)
+        // The dictionary writes the sign ៉ as it looks under ័, like a ុ. A note under review is left unread.
+        : chuon && !notes.has(word) ? r.replaceAll("ុ័", "៉័") : r);
   }
 
   // ---- Personal names: lemma -> usual spellings, the most frequent first ----
@@ -63,13 +88,13 @@
   // 2: only ever a name; 1: also an ordinary word; 0: no name, or a word too frequent to be taken for one.
   function nameWeight(t) {
     if (t.type !== "word" || !names.has(t.text) || TITLES.has(t.text)) return 0;
-    const a = articleOf(t.text);
+    const a = articleOf(t.text, { stored: true });
     if (!a || !a.senses.length) return 2;
     if (a.senses.every(([p, g]) => p === "name" && g.some(x => /name/u.test(x)))) return 2;
     return (entryOf(t.text)?.n || 0) >= FREQUENT ? 0 : 1;
   }
   // A lemma nothing is known of, next to a name, is most likely the rest of it.
-  const isUnknown = t => t.type === "word" && !names.has(t.text) && !TITLES.has(t.text) && !articleOf(t.text) && !entryOf(t.text)?.n;
+  const isUnknown = t => t.type === "word" && !names.has(t.text) && !TITLES.has(t.text) && !articleOf(t.text, { stored: true }) && !entryOf(t.text)?.n;
   // Runs of lemmas that the context shows to be a person's name: each an array of token indexes.
   function findNames(tokens) {
     const t = tokens.map((x, i) => ({ x, i })).filter(y => y.x.type !== "space" || y.x.text.includes("\n")), out = [];
@@ -107,12 +132,21 @@
   }
 
   // What the English Wiktionary says of a lemma: { title, senses: [[part of speech, [sense]]] }, or null without an article.
-  const articles = new Map();
+  // A reviewed form of another word gives that word's article, with "form" saying what it is to it; an article or a name
+  // of its own comes first. "stored" leaves out both that and the other spelling of ្ដ, and so says whether to look online.
+  const articles = new Map(), spelled = new Map();
   function addMeanings(text) {
     for (const line of text.split("\n")) { const [w, title, senses] = line.split("\t"); articles.set(w, [title || w, senses]); }
+    spelled.clear();
   }
-  function articleOf(lemma) {
-    const a = articles.get(lemma) || articles.get(fold(lemma));
+  function articleOf(lemma, { stored = false } = {}) {
+    let a = articles.get(lemma) || articles.get(fold(lemma));
+    if (!a && !stored && !names.has(lemma)) {
+      const f = forms.get(lemma), of = f && articleOf(f.head, { stored: true });
+      if (of) return { ...of, form: f.form, senses: f.gloss ? [[of.senses[0]?.[0] || "", [f.gloss]]] : of.senses };
+      if (!spelled.size) for (const w of articles.keys()) if (w.includes("\u17D2ដ")) spelled.set(fold(w), w);
+      if (!words.has(lemma)) a = articles.get(spelled.get(fold(lemma)));
+    }
     if (!a) return null;
     return { title: a[0], url: "https://en.wiktionary.org/wiki/" + encodeURIComponent(a[0]) + "#Khmer",
       senses: a[1] ? a[1].split("|").map(x => { const k = x.indexOf(":"); return [x.slice(0, k), x.slice(k + 1).split("\x01")]; }) : [] };
@@ -122,6 +156,7 @@
   function learn({ lemma, title, readings, senses }) {
     // An entry that came without its meanings keeps those already here.
     articles.set(lemma, [title, senses.length ? senses.map(([p, g]) => p + ":" + g.map(x => x.replaceAll("|", "/")).join("\x01")).join("|") : articles.get(lemma)?.[1] || ""]);
+    spelled.clear();
     if (!readings.length) return;
     const e = words.get(lemma) || { n: 0, lists: 1 };
     twins.clear();
@@ -250,14 +285,16 @@
 
   const cache = new Map();
   function readWord(word, respelling) {
-    const key = word + "\t" + respelling;
+    // UNGEGN and the Geographic Department go by the spelling the sound was taken from; ALA-LC writes the letters typed.
+    const head = headwordOf(word), said = head !== word && readingsOf(word)?.includes(respelling) ? head : word;
+    const key = word + "\t" + respelling + "\t" + said;
     if (cache.has(key)) return cache.get(key);
-    const a = S.analyzeWord(word, respelling);
+    const a = S.analyzeWord(word, respelling), b = said === word ? a : S.analyzeWord(said, respelling);
     const out = {
       wiktionary: respelling ? sound(respelling, "tc") : null,
       ipa: (respelling && sound(respelling, "ipa") || "").replace(/^\.|\.$/g, "") || null,
-      ungegn: a && S.ungegn(a),
-      geographic: a && S.geographic(a),
+      ungegn: b && S.ungegn(b),
+      geographic: b && S.geographic(b),
       alalc: a && S.alalc(a)
     };
     if (cache.size > 20000) cache.clear();
@@ -277,7 +314,7 @@
     }
     // The rules stand in when a dictionary reading cannot be converted.
     if (!readings.length || readWord(text, readings[0]).ipa === null) {
-      const g = S.respell(text);
+      const g = S.respell(heard(text));
       readings = g && readWord(text, g).ipa !== null ? [g] : [];
       source = "rules";
     }
@@ -384,5 +421,5 @@
   }
   const lineFor = (tokens, system) => partsFor(tokens, system).map(p => p.s).join("");
 
-  root.KhmerRomanizer = { SYSTEMS, addDictionary, addNames, namesOf, nameOf, findNames, addMeanings, articleOf, learn, sources, words, readingsOf, setCorrections, romanize, partsFor, lineFor, segment, readWord, splitClusters, normalize: S.normalize, respell: S.respell };
+  root.KhmerRomanizer = { SYSTEMS, addDictionary, addNames, namesOf, nameOf, findNames, addMeanings, articleOf, addReviewed, learn, sources, words, initialHeadword: headwordOf, readingsOf, setCorrections, romanize, partsFor, lineFor, segment, readWord, splitClusters, normalize: S.normalize, respell: S.respell };
 })(typeof globalThis !== "undefined" ? globalThis : this);

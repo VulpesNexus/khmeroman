@@ -8,12 +8,50 @@
 | *data/names.js* | [khmer-name-romanizer](https://github.com/hangsopheak/khmer-name-romanizer) | MIT | Parts of personal names and their usual spellings |
 | *data/chuon-nath.js* | Chuon Nath dictionary, as the Buddhist Institute's *Khmer Dictionary v2.0* (2009) holds it | LGPL 2.1 | Headwords, word counts, and the dictionary's own respellings; no definition |
 | *data/frequencies.js* | [SIL's Khmer line-breaking dictionary](https://github.com/silnrsi/khmerlbdict): a frequency list from SEAlang, two Bible versions, and three books | MIT | How often each word is used, for the words another dictionary has |
+| *data/reviewed.js* | Kept by hand | MIT | Forms of other words, and notes no rule can read |
 
 When several have a word, Wiktionary's reading wins over Google's, and Google's over Chuon Nath's. Chuon Nath's word counts help find the word breaks, and so do the counts over running text of *data/frequencies.js*, kept at a tenth to sit on the same scale. Only counts are taken from those lists, and only for words another dictionary has: their compounds and names, taken as words, lowered the score on the khPOS test (as did the word lists of SBBIC and of ICU, tried on 2026-12-19), while the counts alone raised it from 96.7 % to 96.9 %. Chuon Nath's respellings are converted from the dictionary's own way of writing them (a short first syllable marked with ៏, ឬ between two readings). Where it respells only part of a word, with `--` for the rest, the rest is read by the spelling rules, and the respelling is used only when exactly one part of the word has its consonants; notes that are no reading are left out. That gives 4,190 words a reading. On the 1,169 of them shared with Wiktionary they give the same reading 82.5 % of the time, against 45.1 % for the spelling rules on the same words and 87.3 % for Google on its own shared words.
 
 ## The Chuon Nath data
 
 The entries come from the Buddhist Institute's *Khmer Dictionary v2.0* (program by Yoolk, 2009), as the KhmerOS project publishes it [on SourceForge](https://sourceforge.net/projects/khmer/files/Electronic%20Choun%20Nat%20Dic/Electro-Choun-Nat-Dic-V2.0/), where they are plain text among the program's resources; *tools/chuon-nath-v20.py* takes them out. The program states no license and says it is distributed for public benefit; the data is carried here under the LGPL 2.1, as chosen on 2026-12-19, the license under which the Open Institute's digitization of the same dictionary circulates. The page works without the file: delete it and its line in *index.html*, and fewer word breaks and readings are found.
+
+## Subscript ត and ដ
+
+្ត and ្ដ look the same in print and are typed for each other. A spelling that no list has is taken for the listed one: it has its sound in every system but ALA-LC, which writes the letters typed, and its article. Of the words for which Wiktionary has an entry under each spelling, 13 in the copy of 2026-12-18, all are one word written twice. Three limits apply:
+
+- A listed spelling is never replaced. ស្តុក (*stock*) stays *stok*.
+- A headword that only one list has lends its article but not its sound: many are foreign names spelled by ear. Words in ក្ត are the exception, since all 83 of Google's entries in ក្ដ have /k ɗ/.
+- A reading that a dictionary spells out is used as it is.
+
+Where no one says how a subscript ត sounds, it is read *d* under the first letter of a word and under ណ, but not in ស្ត, where loans have *t*. [Huffman, §154](https://upload.wikimedia.org/wikipedia/commons/9/99/Cambodian_system_of_writing_and_beginning_reader.pdf#page=127) gives the first rule; Google's lexicon has /ɗ/ in all 377 words with ណ្ដ that can be compared. Wiktionary's module reads a title letter by letter, so its editors respell such words with ដ, as in ក្តារ, ម្តាយ, and ផ្តល់. The rule stands in where one did not: អណ្តូង and ក្តួយ on 2026-12-31. *js/phonetic.js* stays identical to the module.
+
+## Reviewed by hand
+
+*data/reviewed.js* holds what no rule can say. An article or a name of its own takes the place of a line there without any edit, and the tests name the lines that have become useless.
+
+**Forms of other words.** The page shows what the form is and links to the word's article. It never takes the word's reading: មើ stays *məə* beside មើល *məəl*.
+
+| Form | Word | Grounds |
+| --- | --- | --- |
+| មើ, មើល៍ | មើល | Headley (1997) has មើ as a variant; the Khmer dictionary of 2022 gives មើល៍ under it |
+| ង៉ៃ | ថ្ងៃ | Colloquial in the dictionary of 2022; under ថ្ងៃ in Headley |
+| ឡូវ | ឥឡូវ | Common short form in writing |
+| ឃ្វិច | ក្រូចឃ្វិច | The fruit's full name in Headley |
+| ម្នឹស | មនុស្ស | “Represents the colloquial pronunciation” (Headley) |
+| ហ្អែង, អ្ហែង | ឯង | Headley: spoken form of ឯង, “you”; [អ្ហែង is the spelling dictionaries have](https://thmeythmey.com/detail/95907). The article's other senses are left out |
+| ឥញ្ចឹង | អ៊ីចឹង | [Khmer spelling advice](https://thmeythmey.com/detail/58912) |
+| តៃហោង, ធ័ក, ហឹសា, យក្សី | តាយហោង, ធាក់, ហិង្សា, យក្ខិនី | Cross-references in Headley and the dictionary of 2022 |
+
+ចឹង, អីចឹង, ម៉ង, ញុំ, and ញ៉ុំ stay out: each has more than one meaning, and the text around it seldom settles which.
+
+**Notes of the Chuon Nath dictionary.** It writes the sign ៉ under ័ as it looks there, like a ុ: លុ័ប for ល័ព្ធ. All 77 notes with ុ័ are read with ៉័, which decides the reading of 16 words. Three need more:
+
+- ឧបច្ឆេទ has two endings in [the fuller note](https://km.wiktionary.org/w/index.php?title=ឧបច្ឆេទ&oldid=29979), and the program kept the one of its compounds. The page uses the other, ឆែត.
+- [សំសយត្ថវាចក](https://km.wiktionary.org/wiki/សំសយត្ថ%E2%80%8Bវាចក) shortens its second reading to its ending, *--ចក់*. The beginning is that of the first.
+- រជ្ជប្បវេណី is left to the spelling rules: the sources disagree on its second syllable.
+
+`readingsOf(word, { stored: true })` gives an entry as the data files have it, before all of this.
 
 ## Personal names
 

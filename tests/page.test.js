@@ -18,11 +18,13 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.equal(await b.run(`document.getElementById("aboutDetails").open && document.activeElement.id`), "aboutSystems");
     // About retains a separate, static link without any input in it.
     assert.deepEqual(await b.run("[...document.querySelectorAll('.how-block code')].map(c => getComputedStyle(c).fontStyle)"), ["italic", "italic", "italic"]);
-    assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-block h3")].map(h => h.textContent)`), ["The Khmer Language", "The Five Systems", "How Readings Are Found", "Sing Khmer", "Personal Names", "Before Unicode", "Why Google Translate Differs", "Offline & Private", "Sources & Credits", "Sister Project", "Relevant Projects"]);
+    assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-block h3")].map(h => h.textContent)`), ["The Khmer Language", "The Five Systems", "How Readings Are Found", "Sing Khmer", "Personal Names", "Before Unicode", "Why Google Translate Differs", "Offline & Private", "Sources & Credits", "Sister Projects", "Relevant Projects"]);
     assert.deepEqual(await b.run(`[...document.querySelectorAll("#aboutDetails .how-lead .how-list.related")].map(u => u.id || u.querySelector("a").id || "related")`), ["sources", "sisterLink", "related"]);
     assert.deepEqual(await b.run(`[...document.querySelector("#sisterLink").closest("ul").querySelectorAll("a")].map(a => [a.textContent, a.getAttribute("href"), a.target, a.rel])`), [
       ["Khmercode", "../khmercode/index.html", "", ""],
-      ["vulpesnexus.github.io/khmercode", "https://vulpesnexus.github.io/khmercode/", "_blank", "noopener"]
+      ["vulpesnexus.github.io/khmercode", "https://vulpesnexus.github.io/khmercode/", "_blank", "noopener"],
+      ["Khmersing", "../khmersing/index.html", "", ""],
+      ["vulpesnexus.github.io/khmersing", "https://vulpesnexus.github.io/khmersing/", "_blank", "noopener"]
     ]);
     // The sources and the credit of the page: in the two columns of the blocks above; the date in figures, and no source says "Last copied".
     assert.deepEqual(await b.run(`[...document.querySelectorAll("#sources li")].map(l => l.firstElementChild.textContent)`), ["English Wiktionary", "Chuon Nath v2 (Buddhist Institute, 2009)", "Google Khmer lexicon", "SIL Khmer line-breaking dictionary", "khmer-name-romanizer", "Module:km-pron", "UNGEGN report", "This page"]);
@@ -51,7 +53,8 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
       })()`), width + " px text alignment");
       assert.deepEqual(await rows(), [2, 2, 2, 2]);
     }
-    assert.ok(await b.run(`document.querySelector("#sisterLink").closest("li").offsetWidth === document.querySelector("#sources").offsetWidth`));
+    // The two sister projects stand in the two columns of the sources.
+    assert.deepEqual(await b.run(`[...document.querySelector("#sisterLink").closest("ul").children].map((l, i) => l.getBoundingClientRect().left - document.querySelectorAll("#sources li")[i].getBoundingClientRect().left)`), [0, 0]);
     // The second source of a pair starts where the second column of the blocks above does.
     assert.equal(await b.run(`new Set([...document.querySelectorAll("#sources li:nth-child(even)"), document.querySelector("#sources").closest(".how-block").previousElementSibling].map(e => Math.round(e.getBoundingClientRect().left))).size`), 1);
     // The wordmark: a click holds it rewritten by hand, every letter of the lettering gone and every stroke drawn; a
@@ -90,6 +93,14 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.type("រេមប៊ឺ");
     assert.equal(await b.run(`document.querySelectorAll("#lemmaGrid .article-link, #lemmaGrid .lemma-meaning").length < document.querySelectorAll(".lemma-card").length * 2`), true);
     await b.type("កម្ពុជា");
+
+    // A reviewed form of another word names that word, on its card and in the editor. The words are made up, so that no
+    // entry of Wiktionary can change them.
+    await b.run(`(R => { for (const w of ["ហាហិហោ", "ហាហេហោ"]) R.words.set(w, { r: "=", src: "google", n: 0, lists: 1 }); R.addMeanings("ហាហេហោ\\t\\tnoun:laughter"); R.addReviewed({ forms: [["ហាហិហោ", "ហាហេហោ", "short form of"]], notes: [] }); })(KhmerRomanizer)`);
+    await b.type("ហាហិហោ");
+    assert.equal(await b.run(`document.querySelector(".lemma-meaning").textContent`), "short form of ហាហេហោ: laughter");
+    await b.run(pick(0));
+    assert.match(await b.run(`document.getElementById("meanings").textContent`), /^Meaning \(from ហាហេហោ in Wiktionary\)Short form of ហាហេហោ \(.+\)\.nounlaughter$/);
 
     // Names get a row only when the context shows one.
     await b.type("រតនៈ"); await b.run(pick(0));
@@ -289,6 +300,21 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: at[0], y: at[1], button: "left", clickCount: 1 });
     await new Promise(r => setTimeout(r, 300));
     assert.deepEqual(await b.run(`[document.activeElement.id, getComputedStyle(document.activeElement).outlineStyle]`), ["editReading", "none"]);
+    // A fast selection can end on the page margin and click the common ancestor.
+    const drag = await b.run(`(() => {
+      const f = document.getElementById("editReading");
+      f.scrollIntoView({ block: "center", behavior: "instant" });
+      f.setSelectionRange(0, 0);
+      const r = f.getBoundingClientRect();
+      return [r.left + 3, r.top + r.height / 2, f.value];
+    })()`);
+    const mouse = (type, x, buttons) => b.send("Input.dispatchMouseEvent", {
+      type, x, y: drag[1], button: "left", buttons, clickCount: 1
+    });
+    await mouse("mousePressed", drag[0], 1);
+    await mouse("mouseMoved", 1260, 1);
+    await mouse("mouseReleased", 1260, 0);
+    assert.deepEqual(await b.run(`(() => { const f = document.getElementById("editReading"); return f && [f.value, f.selectionStart, f.selectionEnd]; })()`), [drag[2], 0, drag[2].length]);
     // An open keyboard moves to the field whose button is pressed, and that button alone is held down. When the page
     // builds the editor anew, the keyboard goes on typing in its field.
     await b.run(`document.getElementById("khmerInput").focus(); document.getElementById("keyboardBtn").click()`);
@@ -497,6 +523,27 @@ test("one gap between frames and around the separators, Breakdown included", { s
       if (width > 720) assert.ok(await b.run(`(() => { const f = resultsBox.getBoundingClientRect(), p = resultsBox.closest(".results-panel").getBoundingClientRect(); return Math.abs((f.top - p.top) - (p.bottom - f.bottom)) < 0.6; })()`), "one space around the frame");
       await b.type("ព្រះរាជាណាចក្រកម្ពុជា");
       assert.deepEqual(await b.run(gaps), [22, 22, 22, 22], width + " px, with a breakdown");
+    } finally { await b.close(); }
+  }
+});
+
+test("Export and Import stand on the line of the note, above the buttons of the rows, and a line closes the list", { skip: !available, timeout: 60000 }, async () => {
+  for (const width of [1280, 390]) {
+    const b = await open({ width, mobile: width < 500 });
+    try {
+      const load = c => b.run(`(async () => { correctionsDetails.open = true; const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(c))}], "c.json")); importFile.files = dt.files; importFile.dispatchEvent(new Event("change")); await new Promise(r => setTimeout(r, 400)); })()`);
+      const lines = `[...document.querySelectorAll(".correction-row")].map(r => [getComputedStyle(r).borderTopWidth, getComputedStyle(r).borderBottomWidth])`;
+      assert.deepEqual(await b.run(lines), []);
+      await load({ words: { "ស្រុក": "ស្រុង", "ភូមិ": "ភូម" }, splits: { "កម្ពុជា": ["កម្ពុ", "ជា"] } });
+      assert.deepEqual(await b.run(lines), [["1px", "1px"], ["0px", "1px"], ["0px", "1px"]], width + " px");
+      const place = await b.run(`(() => { const r = s => document.querySelector(s).getBoundingClientRect(), mid = s => { const q = r(s); return (q.top + q.bottom) / 2; };
+        const rows = [...document.querySelectorAll(".correction-row")].map(x => [...x.children].filter(c => c.offsetWidth).map(c => Math.round(c.getBoundingClientRect().left)));
+        return { note: mid(".list-head .folded-note") - mid("#exportBtn"), level: mid("#importBtn") - mid("#exportBtn"), pen: r("#exportBtn").left - r(".corr-edit").left, trash: r("#importBtn").left - r(".corr-remove:not(.corr-edit)").left, rows }; })()`);
+      for (const k of ["note", "level", "pen", "trash"]) assert.ok(Math.abs(place[k]) < 1, `${width} px, ${k}: ${place[k]}`);
+      // A split has no pen, and its readings still line up with those of the rows above.
+      assert.deepEqual(place.rows[2], place.rows[0], width + " px");
+      assert.ok(await b.run("document.documentElement.scrollWidth <= innerWidth"));
+      assert.deepEqual(b.errors, []);
     } finally { await b.close(); }
   }
 });

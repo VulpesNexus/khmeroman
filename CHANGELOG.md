@@ -2,6 +2,16 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.8 — 2027-01-01
+
+- A word typed with ្ត for ្ដ, or the reverse, takes the sound and the article of the spelling the dictionaries list: ក្តាម reads *kdaam*, as ក្ដាម does, and ប៉ុន្ដែ reads *pontae*. ALA-LC still writes the letters typed.
+- A subscript ត that no dictionary explains is read *d* under the first letter of a word and under ណ, as in ក្តួយ and អណ្តូង.
+- Eighteen words read by rule until now have the reading of the Chuon Nath dictionary, whose notes for them could not be read.
+- Thirteen short, spoken, and other forms, such as ង៉ៃ for ថ្ងៃ, say which word they belong to and link to its article. Their own reading stays.
+- Selecting text in an open card and releasing outside it keeps the card open.
+- In *Corrections*, *Export* and *Import* are icons on the line of the note, a line opens and closes the list, and the readings of a split line up with the others.
+- *About* names both sister projects, [Khmercode](https://vulpesnexus.github.io/khmercode/) and the new [Khmersing](https://vulpesnexus.github.io/khmersing/), which reads Khmer typed in Latin letters.
+
 ## 1.7.2 — 2026-12-24
 
 - The editor names the Chuon Nath dictionary as the source of a reading, where its label was empty.

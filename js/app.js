@@ -3,7 +3,7 @@
   const R = window.KhmerRomanizer, P = window.KhmerPhonetic, G = window.KhmerSigns;
   const $ = id => document.getElementById(id);
   // A directory link on disk opens a file listing. Open the neighboring page itself.
-  if (location.protocol === "file:") $("sisterLink")?.setAttribute("href", "../khmercode/index.html");
+  if (location.protocol === "file:") for (const id of ["sisterLink", "khmersingLink"]) $(id)?.setAttribute("href", $(id).getAttribute("href") + "index.html");
   const el = (tag, props = {}, ...kids) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) k in n && k !== "list" ? n[k] = v : n.setAttribute(k, v);
@@ -306,8 +306,8 @@
     const article = R.articleOf(t.text);
     if (article) {
       // One sense for each of the first two parts of speech: ខ្ញុំ is a servant, but mostly "I".
-      const brief = article.senses.slice(0, 2).map(x => x[1][0]).join("; ");
-      if (brief) open.append(el("span", { className: "lemma-meaning", lang: "en", textContent: brief }));
+      const brief = article.senses.slice(0, 2).map(x => x[1][0]).join("; "), of = article.form ? [article.form + " ", el("span", { lang: "km", textContent: article.title }), brief && ": "] : [];
+      if (brief || of.length) open.append(el("span", { className: "lemma-meaning", lang: "en" }, ...of, brief));
       card.append(articleLink(article));
     }
     if (!article?.senses.length && G.LETTERS[t.text]) open.append(el("span", { className: "lemma-meaning", lang: "en", textContent: G.LETTERS[t.text] }));
@@ -465,7 +465,11 @@
     const article = R.articleOf(t.text);
     if (article && article.senses.length) {
       $("meanings").hidden = false;
-      $("meanings").append(el("div", { className: "field-label" }, "Meaning (from ", articleLink(article), ")"));
+      // A form of another word says so first: the article and its meanings are that word's.
+      $("meanings").append(...article.form
+        ? [el("div", { className: "field-label" }, "Meaning (from ", el("span", { lang: "km", textContent: article.title }), " in ", articleLink(article), ")"),
+          el("p", {}, article.form[0].toUpperCase() + article.form.slice(1) + " ", el("span", { lang: "km", textContent: article.title }), " (", el("span", { lang: "km-Latn", textContent: R.lineFor(R.romanize(article.title), "wiktionary") }), ").")]
+        : [el("div", { className: "field-label" }, "Meaning (from ", articleLink(article), ")")]);
       for (const [p, list] of article.senses) $("meanings").append(el("p", {}, el("i", { textContent: p }), el("span", { textContent: list.join("; ") })));
     }
     else if (G.LETTERS[t.text]) {
@@ -575,9 +579,21 @@
     $("resetBtn").hidden = !own || r !== tidy(own);
     $("editorFields").replaceChildren(...R.SYSTEMS.map(s => el("div", { className: "field-group" }, el("span", { className: "field-label", textContent: s.name }), el("span", { className: "field-value", lang: "km-Latn", textContent: wrapped(s, out[s.id]) }))));
   }
+  // Releasing a selection outside the editor can click a common ancestor.
+  // Remember only the originating press. Never cancel native text selection.
+  let editorPress = null;
+  document.addEventListener("pointerdown", e => {
+    editorPress = e.button === 0 && e.target.closest?.("#lemmaEditor") ? e.pointerId : null;
+  }, true);
+  document.addEventListener("pointercancel", e => {
+    if (editorPress === e.pointerId) editorPress = null;
+  }, true);
   // Dismiss on a completed outside click, after the target has handled it.
   // The editor may already have been rebuilt by the click, so use its event path.
   document.addEventListener("click", e => {
+    const inside = editorPress !== null && e.detail > 0 && (e.pointerId == null || e.pointerId === editorPress);
+    editorPress = null;
+    if (inside) return;
     if (selected < 0 && aside === null) return;
     if (e.composedPath().some(n => n.matches?.("#lemmaEditor, .lemma-open, .corr-edit, #keyboardPanel, .kb-fab, [data-khmer-keyboard]"))) return;
     if (!e.detail && e.target.closest?.(".systems-bar")) return; // Keyboard toggles retain the reading being edited.
@@ -769,7 +785,7 @@
     const ask = [...new Set(tokens.filter(t => t.type === "word" && !asked.has(t.text)).map(t => t.text))].slice(0, 50);
     if (!ask.length) return;
     ask.forEach(w => asked.add(w));
-    try { found.push(...await window.KhmerOnline.lookup(ask, toText, w => !!R.articleOf(w), since)); } catch { ask.forEach(w => asked.delete(w)); unreached = true; showNetwork(); return; }
+    try { found.push(...await window.KhmerOnline.lookup(ask, toText, w => !!R.articleOf(w, { stored: true }), since)); } catch { ask.forEach(w => asked.delete(w)); unreached = true; showNetwork(); return; }
     if (unreached) { unreached = false; showNetwork(); }
     showFound();
     lookLater();
