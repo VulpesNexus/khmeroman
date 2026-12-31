@@ -577,3 +577,29 @@ test("corrections outlive a browser that refuses to save, a file replaces only w
     assert.deepEqual(b.errors, []);
   } finally { await b.close(); }
 });
+test("an action leaves the open card where it is on the screen, without a flicker", { skip: !available, timeout: 60000 }, async () => {
+  const b = await open({ width: 1100, height: 900 });
+  try {
+    await b.run(`(i => { i.value = "ខ្ញុំស្រឡាញ់ភាសាខ្មែរ សួស្តីបង ខ្ញុំទៅផ្សារថ្ងៃនេះ"; i.dispatchEvent(new Event("input", { bubbles: true })); })(document.getElementById("khmerInput"))`);
+    await new Promise(r => setTimeout(r, 300));
+    const act = code => b.run(`(() => { const top = () => document.querySelector(".lemma-card.is-selected").getBoundingClientRect().top, was = top(); ${code}; return [Math.round(top() - was), getComputedStyle(document.getElementById("lemmaEditor")).animationName]; })()`);
+    for (const k of [0, 4]) {
+      await b.run(pick(k));
+      assert.equal(await b.run(`getComputedStyle(document.getElementById("lemmaEditor")).animationName`), "riseIn");
+      // Close to the end of the page, where it once jumped. At the very end, a page that gets shorter has to move.
+      await b.run("scrollTo(0, document.documentElement.scrollHeight - innerHeight - 60)");
+      assert.deepEqual(await act(`editReading.value = "ខ្ញុំ បាន ទៅ"; editReading.dispatchEvent(new Event("input", { bubbles: true })); saveBtn.click()`), [0, "none"], "saved " + k);
+      assert.deepEqual(await act("resetBtn.click()"), [0, "none"], "removed " + k);
+    }
+    // A word that comes twice is split in both places. The focus stays at the one that was open.
+    await b.run(`(i => { i.value = "សួស្តី បង ខ្ញុំទៅផ្សារ\\n".repeat(4) + "សួស្តី បង"; i.dispatchEvent(new Event("input", { bubbles: true })); })(document.getElementById("khmerInput"))`);
+    await new Promise(r => setTimeout(r, 300));
+    const last = await b.run(`[...document.querySelectorAll(".lemma-card")].findLastIndex(c => c.textContent.includes("សួស្តី"))`);
+    await b.run(pick(last));
+    const was = await b.run(`document.querySelector(".lemma-card.is-selected").getBoundingClientRect().top`);
+    await b.run(`splitBtn.click(); document.querySelector("#splitRow button")?.click()`);
+    const now = await b.run(`(c => [c.getBoundingClientRect().top, [...document.querySelectorAll(".lemma-card")].indexOf(c) - document.querySelectorAll(".lemma-card").length])(document.activeElement.closest(".lemma-card"))`);
+    assert.equal(now[1], -3, "the first piece of the last one");
+    assert.ok(Math.abs(now[0] - was) < 2 || await b.run("scrollY + innerHeight >= document.documentElement.scrollHeight - 1"), `split: ${was} to ${now[0]}`);
+  } finally { await b.close(); }
+});

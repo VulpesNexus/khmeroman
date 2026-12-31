@@ -313,7 +313,7 @@
     if (!article?.senses.length && G.LETTERS[t.text]) open.append(el("span", { className: "lemma-meaning", lang: "en", textContent: G.LETTERS[t.text] }));
     if (guess) open.append(el("span", { className: "sr-only", textContent: "guessed by rule" }));
     card.dataset.i = i;
-    open.addEventListener("click", () => selected === i ? closeEditor() : openEditor(i));
+    open.addEventListener("click", () => selected === i ? closeEditor() : openEditor(i, true, true));
     return card;
   }
 
@@ -381,16 +381,19 @@
   function placeEditor() {
     const ed = $("lemmaEditor"), card = cardOf(selected);
     if (!ed || !card) return;
-    // Taken out of the flow to measure the row, and moved only if the row has changed.
+    // Taken out of the flow to measure the row, and moved only if the row has changed. The page keeps its height meanwhile,
+    // or it could scroll.
+    grid.style.minHeight = grid.offsetHeight + "px";
     ed.style.position = "absolute";
     const item = c => c.parentElement === grid ? c : c.parentElement;
     let last = item(card);
     const top = last.offsetTop, next = n => n.nextElementSibling === ed ? ed.nextElementSibling : n.nextElementSibling;
     while (next(last) && next(last).offsetTop === top && !next(last).matches(".break")) last = next(last);
     ed.style.position = "";
-    if (last.nextElementSibling === ed) return;
+    if (last.nextElementSibling === ed) { grid.style.minHeight = ""; return; }
     const held = ed.contains(document.activeElement) && document.activeElement;
     last.after(ed);
+    grid.style.minHeight = "";
     if (held) held.focus({ preventScroll: true });
   }
   function closeEditor(focus = true) {
@@ -407,7 +410,8 @@
     openerOf(+card.dataset.i).setAttribute("aria-expanded", "false");
     if (focus) { openerOf(+card.dataset.i).focus({ preventScroll: true }); showFound(); }
   }
-  function openEditor(i, focus = true) {
+  // It comes in with a movement when a visitor opens it. Rebuilt after an action, it is simply there: anything else flickers.
+  function openEditor(i, focus = true, enter = false) {
     closeEditor(false);
     const t = tokens[i], card = cardOf(i);
     if (!card) return;
@@ -415,7 +419,7 @@
     card.classList.add("is-selected");
     openerOf(i).setAttribute("aria-expanded", "true");
     grid.append($("editorTemplate").content.cloneNode(true));
-    fillEditor(t, i, focus);
+    fillEditor(t, i, focus, enter);
   }
   // A lemma of the list of corrections, read by itself: what the pen of its row opens, under the row. There is one
   // editor on the page, so opening a lemma in the breakdown closes this one, and the other way round.
@@ -429,7 +433,7 @@
       b.setAttribute("aria-expanded", aside === b.dataset.w);
     }
   }
-  function openAside(w, focus = true) {
+  function openAside(w, focus = true, enter = false) {
     closeEditor(false);
     const row = penOf(w)?.closest("li"), t = asLemma(w);
     if (!row || !t) return;
@@ -437,10 +441,11 @@
     const li = el("li", { className: "correction-editor" });
     li.append($("editorTemplate").content.cloneNode(true));
     row.after(li);
-    fillEditor(t, -1, focus);
+    fillEditor(t, -1, focus, enter);
   }
-  function fillEditor(t, i, focus) {
+  function fillEditor(t, i, focus, enter) {
     editing = t;
+    $("lemmaEditor").classList.toggle("is-entering", enter);
     $("editorKhmer").textContent = t.text;
     // Where the lemma starts and ends may be a correction even when its reading is a guess.
     const how = fixes.words[t.text] === "" ? "Joined by you" : t.cut ? "Split by you" : "";
@@ -484,7 +489,7 @@
     $("splitBtn").disabled = pieces.length < 2;
     $("splitBtn").addEventListener("click", e => {
       // Two pieces can be split in one place only.
-      if (pieces.length === 2) return change(f => split(f, t, pieces[0], pieces[1]));
+      if (pieces.length === 2) return change(f => split(f, t, pieces[0], pieces[1]), nearest);
       const open = $("splitPanel").hidden;
       $("splitPanel").hidden = !open;
       e.currentTarget.setAttribute("aria-expanded", open);
@@ -494,7 +499,7 @@
       if (k) {
         const a = pieces.slice(0, k).join(""), b = pieces.slice(k).join("");
         const cut = el("button", { type: "button", className: "btn btn-sm btn-ghost", "aria-label": `Split into ${a} and ${b}` }, ICONS.cut());
-        cut.addEventListener("click", () => change(f => split(f, t, a, b)));
+        cut.addEventListener("click", () => change(f => split(f, t, a, b), nearest));
         $("splitRow").append(cut);
       }
       $("splitRow").append(el("span", { lang: "km", textContent: p }));
@@ -506,6 +511,9 @@
     // it was; if it is gone, the focus goes to the card nearest that place.
     const row = i < 0 ? [...$("correctionsList").querySelectorAll(".correction-row")].indexOf(penOf(t.text)?.closest("li")) : -1;
     const start = k => tokens.slice(0, k).reduce((n, x) => n + x.text.length, 0), was = i >= 0 ? start(i) : 0;
+    // Nearest by its place in the text, in letters: cards before it may have been cut in two.
+    const near = ok => tokens.reduce((best, x, k) => ok(x) && (best < 0 || Math.abs(start(k) - was) < Math.abs(start(best) - was)) ? k : best, -1);
+    const nearest = () => openerOf(near(x => x.type === "word"));
     const stay = () => {
       if (i < 0) {
         if (fixes.words[t.text] !== undefined) { openAside(t.text); if (aside !== null) return null; }
@@ -513,11 +521,9 @@
         const left = $("correctionsList").querySelectorAll(".corr-remove:not(.corr-edit)");
         return left[Math.min(row, left.length - 1)] || $("correctionsDetails").querySelector("summary");
       }
-      // Nearest by its place in the text, in letters: cards before it may have been cut in two.
-      const near = ok => tokens.reduce((best, x, k) => ok(x) && (best < 0 || Math.abs(start(k) - was) < Math.abs(start(best) - was)) ? k : best, -1);
       const same = near(x => x.type === "word" && x.text === t.text);
       if (same >= 0) { openEditor(same); return null; }
-      return openerOf(near(x => x.type === "word"));
+      return nearest();
     };
     // The lemma made by a join takes the place of the first of the two.
     $("joinBtn").addEventListener("click", () => {
@@ -555,7 +561,7 @@
     if (focus) {
       // A touch keyboard would cover the editor, so the field takes the focus only where there is a pointer.
       (matchMedia("(hover: hover)").matches ? reading : $("closeEditorBtn")).focus({ preventScroll: true });
-      $("lemmaEditor").scrollIntoView({ block: "nearest" });
+      if (enter) $("lemmaEditor").scrollIntoView({ block: "nearest" });
     }
   }
   // Whether a reading would add nothing: it is not one of the lemma's readings, and every system writes it as one of
@@ -650,9 +656,13 @@
     }
   }
   let saved = true;
+  // What an action must not move on the screen: the open card, the row of the open correction, or what has the focus.
+  const anchor = () => cardOf(selected) || (aside !== null ? penOf(aside)?.closest("li") : document.activeElement?.closest(".lemma-card, .correction-row"));
   // Changes go onto a fresh copy, so that corrections made in another tab are not lost.
   function change(edit, focus, alone = false) {
-    const at = selected;
+    const at = selected, top = anchor()?.getBoundingClientRect().top, shell = document.querySelector(".app-shell");
+    // The page keeps its height while it is rebuilt, or it could scroll.
+    shell.style.minHeight = shell.offsetHeight + "px";
     // What this browser refused to save is in this page alone, and is built upon.
     fixes = cleanFixes(saved ? store.get("corrections", fixes) : fixes);
     const before = JSON.parse(JSON.stringify(fixes));
@@ -664,7 +674,11 @@
     update();
     $("correctionsMessage").textContent = saved ? "" : "The correction applies now, but this browser refused to save it.";
     if (!saved) $("correctionsDetails").open = true;
-    (focus ? focus() : openerOf(at) || grid.querySelector(".lemma-open"))?.focus({ preventScroll: !focus });
+    (focus ? focus() : openerOf(at) || grid.querySelector(".lemma-open"))?.focus({ preventScroll: true });
+    shell.style.minHeight = "";
+    const now = anchor();
+    if (now && top !== undefined) scrollBy({ top: now.getBoundingClientRect().top - top, behavior: "instant" });
+    if (selected < 0 && aside === null) now?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }
   addEventListener("storage", e => {
     if (e.key !== "khmeroman.corrections") return;
@@ -705,7 +719,7 @@
         const pen = el("button", { type: "button", className: "corr-remove corr-edit", title: "Edit reading", "aria-label": `Edit the reading of ${w}`, "aria-expanded": "false" }, ICONS.pen());
         pen.dataset.w = w;
         if (asLemma(w)) pen.dataset.ok = "1";
-        pen.addEventListener("click", () => aside === w ? closeEditor() : openAside(w));
+        pen.addEventListener("click", () => aside === w ? closeEditor() : openAside(w, true, true));
         actions.prepend(pen);
       }
       return el("li", { className: "correction-row" }, el("span", { className: "corr-khmer", lang: "km", textContent: what }),

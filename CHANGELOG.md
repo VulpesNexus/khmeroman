@@ -2,6 +2,11 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.8.1 — 2027-01-01
+
+- An open card no longer flickers when a reading is saved or removed, or a lemma is joined, and the page no longer scrolls away from it.
+- The letters in the reading field of a card stand in its middle, no longer a little above it.
+
 ## 1.8 — 2027-01-01
 
 - A word typed with ្ត for ្ដ, or the reverse, takes the sound and the article of the spelling the dictionaries list: ក្តាម reads *kdaam*, as ក្ដាម does, and ប៉ុន្ដែ reads *pontae*. ALA-LC still writes the letters typed.

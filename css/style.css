@@ -589,6 +589,9 @@ body {
 
 .lemma-editor.is-open {
   display: block;
+}
+
+.lemma-editor.is-entering {
   animation: riseIn 0.2s ease-out both;
 }
 
@@ -898,7 +901,8 @@ details.folded-section[open] .summary-chevron {
 .lemma-editor { flex: 1 0 100%; margin-top: 0; }
 .field-value { font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
 .field-label { font-size: 13px; font-weight: 700; color: var(--ink-muted); }
-.field-input:lang(km) { font-family: var(--font-khmer); line-height: 1.7; }
+/* The line keeps room for subscripts, so a word without any, such as ភាសា, would stand high: it is set 1 px lower. */
+.field-input:lang(km) { font-family: var(--font-khmer); line-height: 1.7; padding-block: 9px 7px; }
 /* A text field counts as focused by the keyboard however it got the cursor, so the ring waits for the Tab key, as it
    does everywhere else; the darker border of the field says where the cursor is. */
 .field-input:focus-visible { outline: none; }
