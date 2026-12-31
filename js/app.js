@@ -459,7 +459,7 @@
       const b = el("button", { type: "button", className: "btn btn-sm btn-ghost" + (r === own ? " is-own" : "") }, el("span", { lang: "km", textContent: r }), el("span", { lang: "km-Latn", textContent: P.convert(r, "tc") || "" }));
       if (r === own) b.title = "Saved reading";
       b.dataset.r = r;
-      b.addEventListener("click", () => { reading.value = r; preview(); });
+      b.addEventListener("click", () => { reading.value = r; preview(); showEditor(); });
       $("alternatives").append(b);
     }
     const spellings = R.namesOf(t.text);
@@ -493,7 +493,8 @@
       const open = $("splitPanel").hidden;
       $("splitPanel").hidden = !open;
       e.currentTarget.setAttribute("aria-expanded", open);
-      if (open) $("splitRow").querySelector("button").focus();
+      if (open) $("splitRow").querySelector("button").focus({ preventScroll: true });
+      showEditor();
     });
     pieces.forEach((p, k) => {
       if (k) {
@@ -656,6 +657,8 @@
     }
   }
   let saved = true;
+  // The frame of the open card, brought into view if a part of it is out of sight.
+  const showEditor = () => $("lemmaEditor")?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   // What an action must not move on the screen: the open card, the row of the open correction, or what has the focus.
   const anchor = () => cardOf(selected) || (aside !== null ? penOf(aside)?.closest("li") : document.activeElement?.closest(".lemma-card, .correction-row"));
   // Changes go onto a fresh copy, so that corrections made in another tab are not lost.
@@ -677,8 +680,11 @@
     (focus ? focus() : openerOf(at) || grid.querySelector(".lemma-open"))?.focus({ preventScroll: true });
     shell.style.minHeight = "";
     const now = anchor();
-    if (now && top !== undefined) scrollBy({ top: now.getBoundingClientRect().top - top, behavior: "instant" });
+    const moved = now && top !== undefined ? now.getBoundingClientRect().top - top : 0;
+    // A smaller difference is none, and would cut short the glide of an action just before.
+    if (Math.abs(moved) >= 0.5) scrollBy({ top: moved, behavior: "instant" });
     if (selected < 0 && aside === null) now?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    else if ($("lemmaEditor")?.contains(document.activeElement)) showEditor();   // and not for a row removed further down the list
   }
   addEventListener("storage", e => {
     if (e.key !== "khmeroman.corrections") return;

@@ -591,6 +591,15 @@ test("an action leaves the open card where it is on the screen, without a flicke
       assert.deepEqual(await act(`editReading.value = "ខ្ញុំ បាន ទៅ"; editReading.dispatchEvent(new Event("input", { bubbles: true })); saveBtn.click()`), [0, "none"], "saved " + k);
       assert.deepEqual(await act("resetBtn.click()"), [0, "none"], "removed " + k);
     }
+    // A frame that is partly out of sight comes back into view with the next action, from either side.
+    for (const side of ["top", "bottom"]) {
+      await b.run(pick(4));
+      await b.run(`(r => scrollBy({ top: ${side === "top" ? "r.top + 150" : "r.bottom - innerHeight - 150"}, behavior: "instant" }))(document.getElementById("lemmaEditor").getBoundingClientRect())`);
+      await b.run(side === "top" ? `editReading.value = "ខ្ញុំ បាន ទៅ"; editReading.dispatchEvent(new Event("input", { bubbles: true })); saveBtn.click()` : "resetBtn.click()");
+      await new Promise(r => setTimeout(r, 900));
+      const [above, below] = await b.run(`(r => [r.top, innerHeight - r.bottom])(document.getElementById("lemmaEditor").getBoundingClientRect())`);
+      assert.ok(above >= 0 && below >= 0, `whole again from the ${side}: ${above}, ${below}`);
+    }
     // A word that comes twice is split in both places. The focus stays at the one that was open.
     await b.run(`(i => { i.value = "សួស្តី បង ខ្ញុំទៅផ្សារ\\n".repeat(4) + "សួស្តី បង"; i.dispatchEvent(new Event("input", { bubbles: true })); })(document.getElementById("khmerInput"))`);
     await new Promise(r => setTimeout(r, 300));
@@ -601,5 +610,21 @@ test("an action leaves the open card where it is on the screen, without a flicke
     const now = await b.run(`(c => [c.getBoundingClientRect().top, [...document.querySelectorAll(".lemma-card")].indexOf(c) - document.querySelectorAll(".lemma-card").length])(document.activeElement.closest(".lemma-card"))`);
     assert.equal(now[1], -3, "the first piece of the last one");
     assert.ok(Math.abs(now[0] - was) < 2 || await b.run("scrollY + innerHeight >= document.documentElement.scrollHeight - 1"), `split: ${was} to ${now[0]}`);
+    // A row deleted further down the list of corrections: the page stays there, whatever is open above it.
+    const place = await b.run(`(async () => {
+      const words = Object.fromEntries(["កក", "កង", "កន", "កប", "កម", "កល", "កស", "ខង", "ខន", "ខប", "ខម", "ខល", "ខស", "គង", "គន", "គប", "គម", "គល", "គស", "ងង"].map(w => [w, "កា"]));
+      const dt = new DataTransfer(); dt.items.add(new File([JSON.stringify({ words, splits: {} })], "c.json"));
+      correctionsDetails.open = true; importFile.files = dt.files; importFile.dispatchEvent(new Event("change"));
+      await new Promise(r => setTimeout(r, 400));
+      document.querySelectorAll(".corr-edit")[1].click();
+      const bin = () => [...document.querySelectorAll("#correctionsList .corr-remove:not(.corr-edit)")][15];
+      bin().scrollIntoView({ block: "center", behavior: "instant" });
+      await new Promise(r => setTimeout(r, 200));
+      bin().focus(); bin().click();
+      await new Promise(r => setTimeout(r, 900));
+      const r = document.activeElement.getBoundingClientRect();
+      return [document.activeElement.matches(".corr-remove"), r.top > 0 && r.bottom < innerHeight];
+    })()`);
+    assert.deepEqual(place, [true, true]);
   } finally { await b.close(); }
 });

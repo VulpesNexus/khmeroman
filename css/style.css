@@ -589,6 +589,7 @@ body {
 
 .lemma-editor.is-open {
   display: block;
+  scroll-margin-block: 12px;
 }
 
 .lemma-editor.is-entering {
