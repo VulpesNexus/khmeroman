@@ -309,8 +309,9 @@
     if (fix) { readings = [fix, ...readings.filter(r => r !== fix)]; source = "user"; }
     // A listed compound without a reading borrows those of its parts.
     if (!readings.length) {
-      const p = segment(text, true);
-      if (p.length > 1 && p.every(x => x.known)) { readings = [p.map(x => readingsOf(x.text)[0]).join(" ")]; source = "parts"; }
+      // A part that only a correction names has none to lend.
+      const p = segment(text, true), said = p.map(x => readingsOf(x.text)?.[0]);
+      if (p.length > 1 && p.every(x => x.known) && said.every(Boolean)) { readings = [said.join(" ")]; source = "parts"; }
     }
     // The rules stand in when a dictionary reading cannot be converted.
     if (!readings.length || readWord(text, readings[0]).ipa === null) {

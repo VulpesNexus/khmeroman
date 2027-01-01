@@ -2,6 +2,13 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.8.4 — 2027-01-01
+
+- A correction removed from the list can be brought back with the arrow under it, until another one is removed or the list is closed.
+- A lemma joined by hand, with a part of it split by hand, no longer stops the page.
+- Holding *Enter* on a trash can removes one correction and no longer those after it.
+- The note across from *Breakdown* stands in the middle of its row, 2 px higher than before.
+
 ## 1.8.3 — 2027-01-01
 
 - *About* names *Khmersing* as the way from Sing Khmer to Khmer script.

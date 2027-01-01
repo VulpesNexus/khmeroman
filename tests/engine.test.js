@@ -10,6 +10,15 @@ test("every stored reading can be converted", () => {
   for (const [w, e] of R.words) if (e.r) for (const r of R.readingsOf(w)) if (P.convert(r, "ipa") === null) bad.push(w + " " + r);
   assert.deepEqual(bad, []);
 });
+test("a part that only a correction names lends no reading, and the rules read the whole", () => {
+  // The join កម្ពុជាជា beside កម្ពុជា split after its first letter: ម្ពុជា is in no dictionary.
+  R.setCorrections({ words: { "កម្ពុជាជា": "" }, splits: { "កម្ពុជា": ["ក", "ម្ពុជា"] } });
+  try {
+    const [t, ...rest] = R.romanize("កម្ពុជាជា");
+    assert.deepEqual([t.text, t.source, t.readings.length, rest.length], ["កម្ពុជាជា", "rules", 1, 0]);
+    assert.ok(R.SYSTEMS.every(s => t.out[s.id]));
+  } finally { R.setCorrections({}); }
+});
 // The rules of spelling are tested on small dictionaries of their own: a new entry of Wiktionary must never break them,
 // since the monthly refresh publishes nothing when a test fails.
 const { KhmerPhonetic, KhmerSpelling, KhmerSigns } = globalThis, ENGINE = fs.readFileSync(path.join(__dirname, "..", "js", "engine.js"), "utf8");

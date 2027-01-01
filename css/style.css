@@ -471,7 +471,7 @@ body {
 
 .section-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
@@ -948,7 +948,8 @@ details.folded-section[open] .summary-chevron {
 .how-block code { font-family: var(--font-sans); font-size: 0.92em; font-style: italic; white-space: nowrap; margin-right: 0.08em; }
 .how-block p a { color: var(--ink); text-underline-offset: var(--underline); }
 .how-block p a:hover { color: var(--accent-km); }
-.legend-note { flex-wrap: wrap; gap: 2px 14px; }
+/* Its line is 8 px shorter than the heading's (28.6 px), so that it stands 4 px into the row, in whole pixels wherever the panel is. */
+.legend-note { flex-wrap: wrap; gap: 2px 14px; line-height: 20.6px; }
 /* A card is a box with a button over it, so that the article link can be a link of its own. */
 .lemma-card { position: relative; }
 .lemma-open { appearance: none; background: none; border: none; font: inherit; color: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 6px; flex: 1; }
@@ -1285,6 +1286,12 @@ details.folded-section summary { padding-block: calc(var(--gap) - 7px) calc(var(
 /* The line under the last row keeps the whole gap from the separator below it. */
 .corrections-list:has(.correction-row) { margin-bottom: 6px; }
 .corrections-message:empty, .corrections-list > .folded-note { margin-block: 0; }
+/* Under the list: what was imported or removed, and the arrow that brings a removed correction back (Khmersing's rules). */
+.list-foot { display: flex; align-items: center; gap: 4px 8px; }
+.list-foot:has(.corrections-message:not(:empty), .icon-btn:not([hidden])) { margin-top: 12px; }
+.list-foot > * { flex: none; margin: 0; }
+.list-foot .corrections-message { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 319px) { .list-foot { flex-wrap: wrap; } }
 /* The masked address, selected as a whole, as on Khmercode. In a footer it keeps the tone of its line. */
 .project-address { font-family: var(--font-sans); font-size: 0.94em; overflow-wrap: anywhere; user-select: all; }
 /* The empty frame keeps the gap between frames above the capitals of its sentence and under its buttons, in whole pixels,

@@ -167,7 +167,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     assert.deepEqual(await b.run(saved), { words: { "នូរេមប៊ឺក": "" }, splits: {} });
     await b.run(`document.getElementById("correctionsDetails").open = true`); await new Promise(r => setTimeout(r, 100));
     await b.run(`document.querySelector(".corr-remove:not(.corr-edit)").click()`);
-    assert.equal(await b.run(`document.activeElement.tagName`), "SUMMARY");
+    assert.equal(await b.run(`document.activeElement.id`), "undoRemove");
 
     // Joining, then splitting at the same place, leaves nothing; the list shows where the lemmas divide.
     await b.type("កម្ពុជាជា");
@@ -406,7 +406,7 @@ test("the page, opened from disk", { skip: !available && "no Edge or Chrome foun
     await b.run(`[...document.querySelectorAll(".corr-edit")].find(x => x.dataset.w === "រៀន").click()`); await new Promise(r => setTimeout(r, 200));
     await typed("រៀន");
     await b.run(`document.getElementById("saveBtn").click()`); await new Promise(r => setTimeout(r, 400));
-    assert.deepEqual(await b.run(`[${saved}.words["រៀន"] === undefined, !!document.getElementById("lemmaEditor"), document.activeElement.closest("#correctionsDetails") !== null, document.getElementById("editLive").textContent]`), [true, false, true, "Saved reading removed."]);
+    assert.deepEqual(await b.run(`[${saved}.words["រៀន"] === undefined, !!document.getElementById("lemmaEditor"), document.activeElement.closest("#correctionsDetails") !== null, document.getElementById("editLive").textContent, document.getElementById("correctionsMessage").textContent]`), [true, false, true, "", "Correction removed."]);
     // A correction that keeps its lemma apart in the text on the screen is not dropped for reading as the dictionaries do.
     await b.type("កាន់"); await b.run(pick(0)); await typed("កន");
     await b.run(`document.getElementById("saveBtn").click()`); await new Promise(r => setTimeout(r, 400));
@@ -575,6 +575,115 @@ test("corrections outlive a browser that refuses to save, a file replaces only w
     assert.deepEqual(await b.run("[...document.querySelector('.site-header').querySelectorAll('button, .offline-pill')].map(e => e.getBoundingClientRect().right <= 304)"), [true, true, true]);
     await b.run("online.click()");
     assert.deepEqual(b.errors, []);
+  } finally { await b.close(); }
+});
+test("a correction removed from the list can be brought back once, as it was and where it was", { skip: !available, timeout: 60000 }, async () => {
+  const b = await open();
+  try {
+    const kept = `localStorage.getItem("khmeroman.corrections")`, pause = ms => new Promise(r => setTimeout(r, ms));
+    const load = c => b.run(`(async () => { const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(JSON.stringify(c))}], "c.json")); importFile.files = dt.files; importFile.dispatchEvent(new Event("change")); await new Promise(r => setTimeout(r, 300)); })()`);
+    const bins = `[...document.querySelectorAll("#correctionsList .corr-remove:not(.corr-edit)")]`;
+    // The message, whether the arrow is there, and where the focus is: a row, or what has it.
+    const state = `[correctionsMessage.textContent, !undoRemove.hidden, document.activeElement.matches(".corr-remove") ? ${bins}.indexOf(document.activeElement) : document.activeElement.id]`;
+    const other = text => b.run(`localStorage.setItem("khmeroman.corrections", ${JSON.stringify(text)}); dispatchEvent(new StorageEvent("storage", { key: "khmeroman.corrections" }))`);
+    await b.run("correctionsDetails.open = true"); await pause(100);
+    // The last one only says what the dictionaries do. With its lemma in the text, such a correction would not be kept anew.
+    await load({ words: { "ស្រុក": "ស្រុង", "ភូមិ": "ភូម", "កាន់": "កាន់" }, splits: { "កម្ពុជាជា": ["កម្ពុ", "ជាជា"], "ខ្មែរជា": ["ខ្មែ", "រជា"] } });
+    await b.type("កាន់");
+    const all = await b.run(kept), count = await b.run(`${bins}.length`);
+    assert.equal(count, 5);
+    for (let k = 0; k < count; k++) {
+      await b.run(`${bins}[${k}].focus(); ${bins}[${k}].click()`);
+      assert.equal(await b.run(`${bins}.length`), count - 1);
+      assert.deepEqual(await b.run(state), ["Correction removed.", true, Math.min(k, count - 2)], "removed " + k);
+      await b.run("undoRemove.focus(); undoRemove.click()");
+      assert.equal(await b.run(kept), all, "brought back " + k);
+      assert.deepEqual(await b.run(`[...${state}, editLive.textContent]`), ["", false, k, "Correction restored."]);
+    }
+    // Typing leaves the offer alone. Closing the list, a file, another removal, and the same word from another tab end it.
+    const remove = k => b.run(`${bins}[${k}].click()`), offered = () => b.run("!undoRemove.hidden && correctionsMessage.textContent === 'Correction removed.'");
+    await remove(0); await b.type("ភាសា"); assert.equal(await offered(), true);
+    await b.run("correctionsDetails.open = false"); await pause(100); await b.run("correctionsDetails.open = true"); await pause(100);
+    assert.deepEqual(await b.run("[correctionsMessage.textContent, undoRemove.hidden]"), ["", true]);
+    await remove(0); await load({ words: {} });
+    assert.deepEqual(await b.run("[correctionsMessage.textContent, undoRemove.hidden]"), ["This file holds no usable corrections.", true]);
+    await other(all); await remove(0); await remove(0); await b.run("undoRemove.click()");
+    assert.deepEqual(await b.run(`Object.keys(JSON.parse(${kept}).words)`), ["ភូមិ", "កាន់"], "only the last one comes back");
+    await remove(0); await other(all);
+    assert.deepEqual(await b.run(`[correctionsMessage.textContent, undoRemove.hidden, ${bins}.length]`), ["", true, 5]);
+    // The trash can of an editor opened in the list takes the row out as well. In the breakdown, the card stays open instead.
+    await b.run(`document.querySelectorAll(".corr-edit")[1].click()`); await pause(200);
+    await b.run("resetBtn.click()");
+    assert.deepEqual(await b.run(`[...${state}, editLive.textContent]`), ["Correction removed.", true, 1, ""]);
+    await b.run("undoRemove.click()");
+    assert.equal(await b.run(kept), all);
+    await b.type("ភូមិ"); await b.run(pick(0)); await b.run("resetBtn.click()");
+    assert.deepEqual(await b.run("[!!document.getElementById('lemmaEditor'), undoRemove.hidden, correctionsMessage.textContent, editLive.textContent]"), [true, true, "", "Saved reading removed."]);
+    // The last row leaves the focus on the arrow. A browser that refuses to save says so, and the arrow works all the same.
+    await b.run("closeEditorBtn.click()"); await other('{"words":{"ស្រុក":"ស្រុង"},"splits":{}}');
+    await b.run("window.real = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }");
+    await remove(0);
+    assert.deepEqual(await b.run(state), ["The correction applies now, but this browser refused to save it.", true, "undoRemove"]);
+    await b.run("undoRemove.click()"); await b.run("Storage.prototype.setItem = real");
+    assert.deepEqual(await b.run(`[${bins}.length, undoRemove.hidden]`), [1, true]);
+    // That warning outlives the offer, as long as nothing is saved.
+    await b.run("Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }"); await remove(0);
+    await b.run("correctionsDetails.open = false"); await pause(100); await b.run("correctionsDetails.open = true"); await pause(100);
+    assert.deepEqual(await b.run("[correctionsMessage.textContent, undoRemove.hidden]"), ["The correction applies now, but this browser refused to save it.", true]);
+    await b.run("Storage.prototype.setItem = real"); await other('{"words":{"ស្រុក":"ស្រុង"},"splits":{}}');
+    // What is done in a card does not end the offer, and nothing moves the card, even at the very end of the page.
+    await b.type("កម្ពុជា ភាសា សាលា"); await b.run(`${bins}[0].click()`);
+    const top = `Math.round(document.querySelector(".lemma-card.is-selected").getBoundingClientRect().top)`, save = r => `editReading.value = "${r}"; editReading.dispatchEvent(new Event("input", { bubbles: true })); saveBtn.click()`;
+    await b.run(pick(1)); await b.run("scrollTo({ top: 99999, behavior: 'instant' })");
+    assert.equal(await b.run(`(() => { const was = ${top}; ${save("ភា-សៃ")}; return ${top} - was; })()`), 0);
+    assert.equal(await offered(), true);
+    assert.equal(await b.run("editLive.textContent"), "Reading saved.");
+    await b.run("undoRemove.click()");
+    assert.deepEqual(await b.run(`JSON.parse(${kept}).words`), { "ស្រុក": "ស្រុង", "ភាសា": "ភា-សៃ" });
+    // A new correction of the same word ends it.
+    await b.run(`${bins}[1].click()`); assert.equal(await offered(), true);
+    await b.run(pick(1)); await b.run(save("ភៃ-សា"));
+    assert.deepEqual(await b.run(`[undoRemove.hidden, correctionsMessage.textContent, JSON.parse(${kept}).words["ភាសា"]]`), [true, "", "ភៃ-សា"]);
+    await b.run("closeEditorBtn.click()");
+    // A new correction of the same word that waits in another tab until the card closes stands as well.
+    await other('{"words":{"ស្រុក":"ស្រុង","ភាសា":"ភា-សៃ"},"splits":{}}'); await b.run(`${bins}[1].click()`); await b.run(pick(0));
+    await other('{"words":{"ស្រុក":"ស្រុង","ភាសា":"ភៃ-សា"},"splits":{}}'); assert.equal(await offered(), true);
+    await b.run("undoRemove.click()");
+    assert.deepEqual(await b.run(`[JSON.parse(${kept}).words["ភាសា"], undoRemove.hidden, ${bins}.length, document.activeElement.dataset.w]`), ["ភៃ-សា", true, 2, "ភាសា"]);
+    // With fewer readings above it than before, the focus is still on the row that came back.
+    await other('{"words":{"ភាសា":"ភា-សៃ","សាលា":"សៃ-លា","ស្រុក":"ស្រុង"},"splits":{"ខ្មែរជា":["ខ្មែ","រជា"]}}'); await b.run(`${bins}[2].click()`);
+    for (const k of [1, 2]) await b.run(`${pick(k)}; resetBtn.click()`);
+    await b.run("undoRemove.click()");
+    assert.deepEqual(await b.run(`[${bins}.length, document.activeElement.dataset.w, Object.keys(JSON.parse(${kept}).words).length]`), [2, "ស្រុក", 1]);
+    // With an editor open far down a long list, the row that comes back is in sight. Enter, held down, presses a button once.
+    const long = Object.fromEntries(["កក", "កង", "កន", "កប", "កម", "កល", "កស", "ខង", "ខន", "ខប", "ខម", "ខល", "ខស", "គង", "គន", "គប", "គម", "គល", "គស", "ងង"].map(w => [w, "កា"]));
+    await other(JSON.stringify({ words: long, splits: {} })); await remove(0);
+    await b.run(`[...document.querySelectorAll(".corr-edit")].at(-1).click()`); await pause(200);
+    await b.run("undoRemove.scrollIntoView({ block: 'end', behavior: 'instant' }); undoRemove.focus()");
+    const enter = { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 };
+    for (let k = 0; k < 4; k++) { await b.send("Input.dispatchKeyEvent", { type: "keyDown", ...enter, text: "\r", autoRepeat: k > 0 }); await pause(40); }
+    await b.send("Input.dispatchKeyEvent", { type: "keyUp", ...enter }); await pause(100);
+    assert.deepEqual(await b.run(`(r => [${bins}.length, ${bins}.indexOf(document.activeElement), r.top >= 0 && r.bottom <= innerHeight, !!document.getElementById("lemmaEditor")])(document.activeElement.getBoundingClientRect())`), [20, 0, true, false]);
+    await other('{"words":{"ស្រុក":"ស្រុង"},"splits":{}}');
+    // The arrow follows the words, in their line, at every width.
+    for (const width of [1280, 721, 720, 390, 320]) {
+      await b.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 500 });
+      await remove(0);
+      const [gap, off, inside] = await b.run("(() => { const t = correctionsMessage.getBoundingClientRect(), u = undoRemove.getBoundingClientRect(); return [u.left - t.right, Math.abs((u.top + u.bottom) - (t.top + t.bottom)) / 2, u.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth]; })()");
+      assert.ok(Math.abs(gap - 8) < 0.5 && off < 0.5 && inside, `${width} px: ${gap}, ${off}, ${inside}`);
+      await b.run("undoRemove.click()");
+    }
+    assert.deepEqual(b.errors, []);
+  } finally { await b.close(); }
+});
+test("the note across from a heading stands in the middle of its row, on whole pixels", { skip: !available, timeout: 60000 }, async () => {
+  const b = await open({ width: 1280, height: 900 });
+  try {
+    await b.type("កម្ពុជា");
+    for (const width of [1280, 900]) {
+      await b.send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+      assert.deepEqual(await b.run("(() => { const h = document.querySelector('#lemmaSection .section-head').getBoundingClientRect(), n = document.querySelector('#lemmaSection .legend-note').getBoundingClientRect(); return [n.top - h.top, h.bottom - n.bottom].map(x => Math.round(x * 20) / 20); })()"), [4, 4]);
+    }
   } finally { await b.close(); }
 });
 test("an action leaves the open card where it is on the screen, without a flicker", { skip: !available, timeout: 60000 }, async () => {

@@ -188,7 +188,7 @@
   // ---- Results ----
   function update() {
     // The page is built anew, so news from another tab that waited for an editor to close is taken in now.
-    if (behind) { behind = false; fixes = cleanFixes(store.get("corrections", fixes)); R.setCorrections(fixes); }
+    if (behind) { behind = false; fixes = cleanFixes(store.get("corrections", fixes)); R.setCorrections(fixes); if (replaced()) forget(); }
     // An editor open in the list of corrections outlives a change made elsewhere, with what was being typed.
     const kept = aside, typing = kept !== null ? $("editReading")?.value : null;
     closeEditor(false);
@@ -518,9 +518,8 @@
     const stay = () => {
       if (i < 0) {
         if (fixes.words[t.text] !== undefined) { openAside(t.text); if (aside !== null) return null; }
-        // The row is gone: the trash can of the row that took its place, as when a row is removed by its own.
-        const left = $("correctionsList").querySelectorAll(".corr-remove:not(.corr-edit)");
-        return left[Math.min(row, left.length - 1)] || $("correctionsDetails").querySelector("summary");
+        // The row is gone, as when it is removed by its own trash can.
+        return binAt(row);
       }
       const same = near(x => x.type === "word" && x.text === t.text);
       if (same >= 0) { openEditor(same); return null; }
@@ -544,15 +543,16 @@
       });
     });
     $("closeEditorBtn").addEventListener("click", () => closeEditor());
-    $("resetBtn").addEventListener("click", () => { change(f => { delete f.words[t.text]; }, stay); $("editLive").textContent = "Saved reading removed."; });
+    // A row that leaves the list is announced there, with the arrow that brings it back.
+    $("resetBtn").addEventListener("click", () => { $("editLive").textContent = change(f => { delete f.words[t.text]; }, stay, i < 0) ? "" : "Saved reading removed."; });
     reading.addEventListener("input", preview);
     $("editorForm").addEventListener("submit", e => {
       e.preventDefault();
       const r = tidy(reading.value);
       if ((goodReading(r) || listed(t, r)) && !adds(t, r)) {
         const had = !!fixes.words[t.text];
-        change(f => { f.words[t.text] = r; }, stay, i < 0);
-        $("editLive").textContent = fixes.words[t.text] === r ? "Reading saved." : had ? "Saved reading removed." : "Nothing to save: this is the reading of the dictionaries.";
+        const lost = change(f => { f.words[t.text] = r; }, stay, i < 0);
+        $("editLive").textContent = lost ? "" : fixes.words[t.text] === r ? "Reading saved." : had ? "Saved reading removed." : "Nothing to save: this is the reading of the dictionaries.";
       }
     });
     preview();
@@ -635,8 +635,8 @@
     } else { delete f.splits[whole]; f.words[whole] ||= ""; }
   }
   // A join, split, or reading that comes out the same without it is no correction.
-  // A correction that changes nothing is not kept. "alone" is a reading saved from the list of corrections, where the
-  // lemma stands by itself and no text is asked.
+  // A correction that changes nothing is not kept. "alone" is a change made in the list of corrections, where the lemma
+  // stands by itself and no text is asked.
   function dropIdle(f, before, alone) {
     for (const w of Object.keys(f.words)) {
       if (f.words[w] === before.words[w]) continue;
@@ -657,12 +657,30 @@
     }
   }
   let saved = true;
+  // The correction that an action in the list took off it: its kind, its letters, what it said, and its place. It can be
+  // brought back until another one is removed, its letters are corrected anew, a file is imported, or the list is closed.
+  // What is done in a card leaves the offer where it is, so that nothing below the card goes and moves the page.
+  let removed = null;
+  const replaced = () => removed && (fixes.words[removed.w] !== undefined || fixes.splits[removed.w] !== undefined);
+  function forget() {
+    if (!removed) return;
+    removed = null;
+    $("undoRemove").hidden = true;
+    if (saved) $("correctionsMessage").textContent = "";
+  }
+  // The trash can of a row, or of the last one. With none left, the arrow that brings the last row back.
+  function binAt(k) {
+    const bins = $("correctionsList").querySelectorAll(".corr-remove:not(.corr-edit)");
+    return bins[Math.min(k, bins.length - 1)] || (removed ? $("undoRemove") : $("correctionsDetails").querySelector("summary"));
+  }
+  const binOf = (kind, w) => [...$("correctionsList").querySelectorAll(".corr-remove:not(.corr-edit)")].find(b => b.dataset.kind === kind && b.dataset.w === w);
   // The frame of the open card, brought into view if a part of it is out of sight.
   const showEditor = () => $("lemmaEditor")?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   // What an action must not move on the screen: the open card, the row of the open correction, or what has the focus.
   const anchor = () => cardOf(selected) || (aside !== null ? penOf(aside)?.closest("li") : document.activeElement?.closest(".lemma-card, .correction-row"));
-  // Changes go onto a fresh copy, so that corrections made in another tab are not lost.
-  function change(edit, focus, alone = false) {
+  // Changes go onto a fresh copy, so that corrections made in another tab are not lost. "exact" keeps what is put back even
+  // where the dictionaries would now give the same. Returns what an action in the list took off it.
+  function change(edit, focus, alone = false, exact = false) {
     const at = selected, top = anchor()?.getBoundingClientRect().top, shell = document.querySelector(".app-shell");
     // The page keeps its height while it is rebuilt, or it could scroll.
     shell.style.minHeight = shell.offsetHeight + "px";
@@ -670,12 +688,18 @@
     fixes = cleanFixes(saved ? store.get("corrections", fixes) : fixes);
     const before = JSON.parse(JSON.stringify(fixes));
     edit(fixes);
-    dropIdle(fixes, before, alone);
+    if (!exact) dropIdle(fixes, before, alone);
+    let lost = null;
+    if (alone) for (const kind of ["words", "splits"]) Object.keys(before[kind]).forEach((w, k) => { if (fixes[kind][w] === undefined) lost = { kind, w, was: before[kind][w], k }; });
+    if (lost) removed = lost; else if (replaced()) removed = null;
     behind = false;
     saved = store.set("corrections", fixes);
     R.setCorrections(fixes);
     update();
-    $("correctionsMessage").textContent = saved ? "" : "The correction applies now, but this browser refused to save it.";
+    const line = !saved ? "The correction applies now, but this browser refused to save it." : removed ? "Correction removed." : "";
+    // A line that only stays is not written again: a screen reader would say it again.
+    if (lost || line !== $("correctionsMessage").textContent) $("correctionsMessage").textContent = line;
+    $("undoRemove").hidden = !removed;
     if (!saved) $("correctionsDetails").open = true;
     (focus ? focus() : openerOf(at) || grid.querySelector(".lemma-open"))?.focus({ preventScroll: true });
     shell.style.minHeight = "";
@@ -683,8 +707,9 @@
     const moved = now && top !== undefined ? now.getBoundingClientRect().top - top : 0;
     // A smaller difference is none, and would cut short the glide of an action just before.
     if (Math.abs(moved) >= 0.5) scrollBy({ top: moved, behavior: "instant" });
-    if (selected < 0 && aside === null) now?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    if (selected < 0 && aside === null) (now || removed && $("undoRemove"))?.scrollIntoView({ block: "nearest", behavior: "instant" });
     else if ($("lemmaEditor")?.contains(document.activeElement)) showEditor();   // and not for a row removed further down the list
+    return lost;
   }
   addEventListener("storage", e => {
     if (e.key !== "khmeroman.corrections") return;
@@ -696,6 +721,7 @@
     behind = false;
     fixes = cleanFixes(store.get("corrections", {}));
     R.setCorrections(fixes);
+    if (replaced()) forget();
     update();
   }
 
@@ -715,10 +741,8 @@
     $("correctionsList").replaceChildren(...all.map(([kind, w], k) => {
       const what = kind === "splits" ? fixes.splits[w].join(" | ") : w;
       const remove = el("button", { type: "button", className: "corr-remove", title: "Remove", "aria-label": `Remove the correction for ${w}` }, ICONS.trash());
-      remove.addEventListener("click", () => change(f => { delete f[kind][w]; }, () => {
-        const left = $("correctionsList").querySelectorAll(".corr-remove:not(.corr-edit)");
-        return left[Math.min(k, left.length - 1)] || $("correctionsDetails").querySelector("summary");
-      }));
+      Object.assign(remove.dataset, { kind, w });
+      remove.addEventListener("click", () => change(f => { delete f[kind][w]; }, () => binAt(k), true));
       const actions = el("span", { className: "corr-actions" }, remove);
       // A reading or a join can be edited where it is listed; a split names several lemmas, which the breakdown edits.
       if (kind === "words") {
@@ -739,7 +763,22 @@
     }
     if (!all.length) $("correctionsList").append(el("li", { className: "folded-note", textContent: "No corrections yet." }));
   }
-  $("correctionsDetails").addEventListener("toggle", renderFixes);
+  $("correctionsDetails").addEventListener("toggle", () => { if (!$("correctionsDetails").open) forget(); renderFixes(); });
+  // A key held down presses a button once: the focus goes on to the trash can of another row.
+  $("correctionsDetails").addEventListener("keydown", e => { if (e.repeat && e.key === "Enter" && e.target.closest("button")) e.preventDefault(); });
+  $("undoRemove").addEventListener("click", () => {
+    const { kind, w, was, k } = removed;
+    // A click outside an open editor closes it. Here it goes first, so that the page can go to the row that comes back, and
+    // so that the news from another tab that waited for it is known.
+    if (selected >= 0 || aside !== null) { closeEditor(false); keyboard.sync(); if (behind) catchUp(); else showFound(); }
+    // The other tab had corrected the same letters anew: that stands.
+    if (!removed) { (binOf("words", w) || binOf("splits", w))?.focus(); return; }
+    removed = null;
+    // Back to its own place in the list.
+    change(f => { const all = Object.entries(f[kind]).filter(([x]) => x !== w); all.splice(k, 0, [w, was]); f[kind] = Object.fromEntries(all); },
+      () => binOf(kind, w), true, true);
+    $("editLive").textContent = "Correction restored.";
+  });
   $("exportBtn").addEventListener("click", () => {
     const a = el("a", { download: "khmeroman-corrections.json", href: URL.createObjectURL(new Blob([JSON.stringify(fixes, null, 2)], { type: "application/json" })) });
     a.click();
@@ -749,6 +788,7 @@
   $("importFile").addEventListener("change", async e => {
     const f = e.target.files[0];
     if (!f) return;
+    forget();
     let message;
     try {
       const raw = JSON.parse(await f.text()), c = cleanFixes(raw), n = size(c), lost = size(raw) - n;
