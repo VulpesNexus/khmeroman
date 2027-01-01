@@ -4,6 +4,8 @@
  */
 (function (root) {
   "use strict";
+  // In the language of the page. The tools and the engine's tests have none, and take the English.
+  const T = (key, values = {}) => root.KhmerTexts ? root.KhmerTexts.T(key, values) : key.replace(/\{(\w+)\}/g, (all, k) => values[k] ?? all);
   const ATTACHED = "It belongs on a consonant.";
   // sign: [name, name in Khmer, description, what it becomes in running text]. In a description, *x* is set in italics.
   const SIGNS = {
@@ -46,15 +48,17 @@
   };
 
   function describe(text) {
-    if (SIGNS[text]) { const [name, khmer, note] = SIGNS[text]; return { name, khmer, note }; }
+    if (SIGNS[text]) { const [name, khmer, note] = SIGNS[text]; return { name, khmer, note: T(note) }; }
     const c = text.codePointAt(0);
-    if (c > 0x19E0 && c < 0x19F0) return { name: `${c - 0x19E0} koet`, khmer: "កើត", note: `Lunar calendar: day ${c - 0x19E0} of the waxing moon.` };
-    if (c > 0x19F0 && c < 0x1A00) return { name: `${c - 0x19F0} roc`, khmer: "រោច", note: `Lunar calendar: day ${c - 0x19F0} of the waning moon.` };
+    if (c > 0x19E0 && c < 0x19F0) return { name: `${c - 0x19E0} koet`, khmer: "កើត", note: T("Lunar calendar: day {n} of the waxing moon.", { n: c - 0x19E0 }) };
+    if (c > 0x19F0 && c < 0x1A00) return { name: `${c - 0x19F0} roc`, khmer: "រោច", note: T("Lunar calendar: day {n} of the waning moon.", { n: c - 0x19F0 }) };
     const one = text.length === 1;
-    if (/^[\u17F0-\u17F9]+$/u.test(text)) return { name: "Lek attak", khmer: "លេខអត្តៈ", note: (one ? "A digit" : "Digits") + " of *atta*, a way of telling fortunes by numbers, not used for counting. " + (one ? "It is converted like any digit." : "They are converted like any number.") };
-    if (/^[\u17E0-\u17E9]+$/u.test(text)) return { name: one ? "Digit" : "Number", khmer: "លេខ", note: one ? "It is converted." : "Its digits are converted." };
-    if (/[\p{L}\p{N}]/u.test(text)) return { name: "", khmer: "", note: "Not Khmer. It is left as it is." };
-    return { name: "", khmer: "", note: "Punctuation. It is left as it is." };
+    if (/^[\u17F0-\u17F9]+$/u.test(text)) return { name: "Lek attak", khmer: "លេខអត្តៈ", note: one
+      ? T("A digit of *atta*, a way of telling fortunes by numbers, not used for counting. It is converted like any digit.")
+      : T("Digits of *atta*, a way of telling fortunes by numbers, not used for counting. They are converted like any number.") };
+    if (/^[\u17E0-\u17E9]+$/u.test(text)) return { name: one ? T("Digit") : T("Number"), khmer: "លេខ", note: one ? T("It is converted.") : T("Its digits are converted.") };
+    if (/[\p{L}\p{N}]/u.test(text)) return { name: "", khmer: "", note: T("Not Khmer. It is left as it is.") };
+    return { name: "", khmer: "", note: T("Punctuation. It is left as it is.") };
   }
   // A date of the lunar calendar is written out: "5 koet" is the fifth day of the waxing moon.
   function become(text) {

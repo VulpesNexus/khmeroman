@@ -2,6 +2,10 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.8.5 — 2027-01-02
+
+- The corners of the cards, of the editor, and of the buttons inside a frame follow those of the frame around them.
+
 ## 1.8.4 — 2027-01-01
 
 - A correction removed from the list can be brought back with the arrow under it, until another one is removed or the list is closed.

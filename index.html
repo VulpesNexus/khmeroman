@@ -28,6 +28,7 @@
     document.documentElement.setAttribute("data-theme", t === "dark" || t === "light" ? t : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   })();
 </script>
+<script defer src="js/texts.js"></script>
 <!-- Dictionaries: remove the line of one to leave it out. -->
 <script defer src="js/phonetic.js"></script>
 <script defer src="js/spelling.js"></script>
@@ -55,6 +56,7 @@
   </div>
   <div class="header-controls">
     <span class="offline-pill" id="network"></span>
+    <button type="button" class="theme-toggle" id="languageToggle" hidden translate="no"></button>
     <button type="button" class="theme-toggle" id="themeToggle">
       <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
       <span id="themeLabel">Dark</span><span class="sr-only"> theme</span>
@@ -77,9 +79,9 @@
       <div class="input-resize">
         <div class="input-wrap">
           <textarea id="khmerInput" rows="4" class="khmer-input" spellcheck="false" autocapitalize="off" autocomplete="off" lang="km" aria-describedby="inputHelp" placeholder=" "></textarea>
-          <p class="input-hint" id="inputHint" aria-hidden="true"><span lang="km">បញ្ចូលអត្ថបទខ្មែរនៅទីនេះ។</span><br>Enter Khmer text here.</p>
+          <p class="input-hint" id="inputHint" aria-hidden="true" translate="no"><span lang="km">បញ្ចូលអត្ថបទខ្មែរនៅទីនេះ។</span><span class="in-english"><br>Enter Khmer text here.</span></p>
         </div>
-        <p class="sr-only" id="inputHelp" hidden><span lang="km">បញ្ចូលអត្ថបទខ្មែរនៅទីនេះ។</span> Enter Khmer text here.</p>
+        <p class="sr-only" id="inputHelp" hidden translate="no"><span lang="km">បញ្ចូលអត្ថបទខ្មែរនៅទីនេះ។</span> <span class="in-english">Enter Khmer text here.</span></p>
         <div class="legacy-note" id="legacyNote" hidden>
           <span id="legacyText">This looks like Khmer typed with a legacy (pre-Unicode) font.</span>
           <a id="legacyLink" target="_blank" rel="noopener noreferrer" aria-label="Convert this text in Khmercode? (opens in a new tab)"><span>Convert this text in <i class="lean">Khmercode</i>?</span></a>
@@ -89,7 +91,7 @@
 
     <div class="results-panel">
       <div class="card-header"><h2 class="card-label">Transcription</h2></div>
-      <div class="results-box" id="resultsBox"><div class="results-empty">Loading the dictionaries…</div></div>
+      <div class="results-box" id="resultsBox"><div class="results-empty" id="loading">Loading the dictionaries…</div></div>
       <div class="systems-bar" role="group" aria-label="Systems to show">
         <span class="systems-label">Systems</span>
         <button type="button" class="icon-btn systems-help" id="systemsHelp" title="About the systems" aria-label="About the systems"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></button>
@@ -119,7 +121,7 @@
   <div class="folded-stack">
     <details class="folded-section" id="correctionsDetails">
       <summary>
-        <span>Corrections <span class="summary-count" id="correctionsCount">(0)</span></span>
+        <span>Corrections <span class="summary-count" id="correctionsCount" data-slot="({n})">(0)</span></span>
         <svg class="summary-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
       </summary>
       <div class="folded-body">
@@ -157,7 +159,13 @@
           <div class="how-block how-lead">
             <h3 id="aboutSystems" tabindex="-1">The Five Systems</h3>
             <p>No system leads the way Hepburn does for Japanese. Official maps follow the Geographic Department, the United Nations follows UNGEGN, libraries follow ALA-LC, and everyday writing follows none of them.</p>
-            <ul class="how-list" id="systemNotes"></ul>
+            <ul class="how-list" id="systemNotes">
+              <li><a href="https://en.wikipedia.org/wiki/Romanization_of_Khmer#UNGEGN" target="_blank" rel="noopener">UNGEGN</a> — The United Nations system of 1972 (used on international maps). It writes vowels by sound and keeps silent letters.</li>
+              <li><a href="https://en.wikipedia.org/wiki/Romanization_of_Khmer#Geographic_Department" target="_blank" rel="noopener">Geographic Department</a> — Cambodia’s own system for place names (1995). It is UNGEGN’s without accents, and closer to the sound.</li>
+              <li><a href="https://en.wikipedia.org/wiki/Romanization_of_Khmer#ALA-LC_Romanization_Tables" target="_blank" rel="noopener">ALA-LC</a> — The Library of Congress system (for library catalogs). It follows the Indic spelling letter by letter.</li>
+              <li><a href="https://en.wiktionary.org/wiki/Wiktionary:Khmer_romanization" target="_blank" rel="noopener">Wiktionary</a> — The English Wiktionary’s own system. It writes the sound, with long vowels doubled.</li>
+              <li><a href="https://en.wikipedia.org/wiki/International_Phonetic_Alphabet" target="_blank" rel="noopener">IPA</a> — The International Phonetic Alphabet (Standard Khmer). Slashes enclose the transcription.</li>
+            </ul>
           </div>
           <div class="how-block">
             <h3>How Readings Are Found</h3>
@@ -223,7 +231,7 @@
 </main>
 
 <footer class="site-footer">
-  <p>Made by Pu Barang with love. <span class="solid">Phnom Penh, 2026.</span><br>MIT License. Version <span id="version">1.8.4</span>, see the <a href="https://github.com/VulpesNexus/khmeroman/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a>.<br>Contact: <span class="project-address">pu.barang.kmeng.steav☆gmail.com</span> <span class="solid">(☆ → @).</span></p>
+  <p>Made by Pu Barang with love. <span class="solid">Phnom Penh, 2026.</span><br>MIT License. Version <span id="version" data-slot="version">1.8.5</span>, see the <a href="https://github.com/VulpesNexus/khmeroman/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a>.<br>Contact: <span data-slot="address" class="project-address">pu.barang.kmeng.steav☆gmail.com</span> <span class="solid">(☆ → @).</span></p>
 </footer>
 
 <template id="editorTemplate">
@@ -268,8 +276,14 @@
 <script>
   // Written for the oldest browsers: one too old for the page would otherwise say that it is loading, forever.
   window.addEventListener("load", function () {
-    var box = document.querySelector("#resultsBox .results-empty");
-    if (box && (/^Loading/.test(box.textContent) || !Array.prototype.at)) box.textContent = "This page could not start. Your browser may be too old for it: try a current version of Chrome, Edge, Firefox, or Safari.";
+    var box = document.querySelector("#resultsBox .results-empty"), texts = window.KhmerTexts;
+    if (!box || box.id !== "loading" && Array.prototype.at) return;
+    function say() {
+      var text = "This page could not start. Your browser may be too old for it: try a current version of Chrome, Edge, Firefox, or Safari.";
+      box.textContent = texts ? texts.T(text) : text;
+    }
+    say();
+    if (texts) texts.onChange(say);
   });
 </script>
 </body>

@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const R = window.KhmerRomanizer, P = window.KhmerPhonetic, G = window.KhmerSigns;
+  const R = window.KhmerRomanizer, P = window.KhmerPhonetic, G = window.KhmerSigns, { T } = window.KhmerTexts;
   const $ = id => document.getElementById(id);
   // A directory link on disk opens a file listing. Open the neighboring page itself.
   if (location.protocol === "file:") for (const a of document.querySelectorAll('a[href^="../"]')) a.setAttribute("href", a.getAttribute("href") + "index.html");
@@ -35,13 +35,6 @@
     set(k, v) { try { localStorage.setItem("khmeroman." + k, JSON.stringify(v)); return true; } catch { return false; } }
   };
   const SOURCE = { wiktionary: "From Wiktionary", google: "From Google’s lexicon", "chuon-nath": "From the Chuon Nath dictionary", parts: "Put together from its parts", user: "Your correction", rules: "Guessed by rule" };
-  const NOTES = {
-    wiktionary: "The English Wiktionary’s own system. It writes the sound, with long vowels doubled.",
-    ipa: "The International Phonetic Alphabet (Standard Khmer). Slashes enclose the transcription.",
-    ungegn: "The United Nations system of 1972 (used on international maps). It writes vowels by sound and keeps silent letters.",
-    geographic: "Cambodia’s own system for place names (1995). It is UNGEGN’s without accents, and closer to the sound.",
-    alalc: "The Library of Congress system (for library catalogs). It follows the Indic spelling letter by letter."
-  };
   const EXAMPLES = ["ភាសាខ្មែរ", "ព្រះរាជាណាចក្រកម្ពុជា", "ខ្ញុំចង់ទៅផ្សារ។"];
   const input = $("khmerInput"), grid = $("lemmaGrid");
   // Reserve room for the footer even after a user resizes the field, then wraps a notice.
@@ -50,7 +43,15 @@
     const size = entry.borderBoxSize?.[0]?.blockSize ?? entry.target.offsetHeight;
     frame.style.setProperty("--tail", size + "px");
   }).observe(frame.lastElementChild);
-  const count = (n, one, many) => n.toLocaleString("en") + " " + (n === 1 ? one : many);
+  const figure = n => n.toLocaleString("en");
+  const language = () => window.KhmerTexts.language;
+  // The name of Wiktionary in a title is the link to it, wherever the sentence has it.
+  const withLink = (parts, a) => {
+    const k = parts.findIndex(p => typeof p === "string" && p.includes("Wiktionary"));
+    if (k < 0) return [...parts, " ", a];
+    const at = parts[k].indexOf("Wiktionary");
+    return [...parts.slice(0, k), parts[k].slice(0, at), a, parts[k].slice(at + "Wiktionary".length), ...parts.slice(k + 1)];
+  };
   const wrapped = (s, text, otherwise = "—") => text ? (s.wrap || "") + text + (s.wrap || "") : otherwise;
 
   const keyboard = window.KhmerKeyboard.start({ input, load: () => store.get("ownKeys", false), save: v => store.set("ownKeys", v) });
@@ -63,7 +64,7 @@
   addEventListener("pointerdown", () => { delete root.dataset.keys; }, true);
   function showTheme(t) {
     root.setAttribute("data-theme", t);
-    $("themeLabel").textContent = t === "dark" ? "Light" : "Dark";
+    $("themeLabel").textContent = t === "dark" ? T("Light") : T("Dark");
     $("themeIcon").innerHTML = t === "dark" ? ICONS.sun : ICONS.moon;
   }
   showTheme(root.getAttribute("data-theme"));
@@ -117,6 +118,15 @@
   R.setCorrections(fixes);
 
   // ---- Systems ----
+  // The department has a name in Khmer too. The others are names everywhere.
+  const nameOf = s => s.id === "geographic" ? T(s.name) : s.name;
+  // A box to tick, with its words in the language of the page.
+  const ticks = [];
+  function tick(box, text) {
+    const words = document.createTextNode(text());
+    ticks.push(() => { words.data = text(); });
+    $("systems").append(el("label", { className: "sys-check" }, box, el("span", { className: "check-box", "aria-hidden": "true" }, ICONS.check()), words));
+  }
   for (const s of R.SYSTEMS) {
     const box = el("input", { type: "checkbox", checked: shown.has(s.id) });
     box.addEventListener("change", () => {
@@ -124,14 +134,13 @@
       store.set("shown", [...shown]);
       render();
     });
-    $("systems").append(el("label", { className: "sys-check" }, box, el("span", { className: "check-box", "aria-hidden": "true" }, ICONS.check()), s.name));
-    $("systemNotes").append(el("li", {}, el("a", { href: s.url, target: "_blank", rel: "noopener", textContent: s.name }), " — " + NOTES[s.id]));
+    tick(box, () => nameOf(s));
   }
   let showNames = store.get("names", true) !== false, inNames = new Set();
   {
     const box = el("input", { type: "checkbox", id: "namesBox", checked: showNames });
     box.addEventListener("change", () => { showNames = box.checked; store.set("names", showNames); render(); });
-    $("systems").append(el("label", { className: "sys-check" }, box, el("span", { className: "check-box", "aria-hidden": "true" }, ICONS.check()), "Names"));
+    tick(box, () => T("Names"));
   }
   // The question mark opens About at what it says of the systems.
   $("systemsHelp").addEventListener("click", () => {
@@ -146,19 +155,24 @@
   const whole = note => note.split(/(CC BY(?:-SA)? \d\.\d|LGPL \d\.\d)/).map((t, k) => k % 2 ? el("span", { className: "whole", textContent: t }) : t);
   // The order is set here, by importance. A source the list does not name comes after them, and the page's own credit
   // stands last.
-  const ORDER = ["wiktionary", "chuon-nath", "google", "frequencies", "names", "km-pron", "systems"], credits = [];
-  const source = (id, links, note) => credits.push([(ORDER.indexOf(id) + 1) || ORDER.length + 1, el("li", {}, ...links, el("span", { className: "source-note" }, ...whole(note)))]);
-  for (const s of R.sources) {
-    const size = s.what ? `${s.size.toLocaleString("en")} ${s.what}` : count(s.size, "entry", "entries");
-    // The date of the copy in figures, month first; the monthly copy is made after the 12th, so that no date can be
-    // read both ways.
-    const d = s.date && new Date(s.date), asOf = d ? ` (as of ${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()})` : "";
-    source(s.id, [out(s.url, s.name)], `${size}${asOf}. ${s.license}.`);
+  const ORDER = ["wiktionary", "chuon-nath", "google", "frequencies", "names", "km-pron", "systems"];
+  function showSources() {
+    const credits = [], source = (id, links, note) => credits.push([(ORDER.indexOf(id) + 1) || ORDER.length + 1, el("li", {}, ...links, el("span", { className: "source-note" }, ...whole(note)))]);
+    for (const s of R.sources) {
+      // The date of the copy in figures, month first; the monthly copy is made after the 12th, so that no date can be
+      // read both ways.
+      const d = s.date && new Date(s.date), parts = { n: figure(s.size), license: s.license, date: d && `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}` };
+      // A name in one word is that of a repository, and stays.
+      source(s.id, [out(s.url, s.name.includes(" ") ? T(s.name) : s.name)], s.what ? T(`{n} ${s.what}. {license}.`, parts)
+        : d ? T.count(s.size, "{n} entry (as of {date}). {license}.", "{n} entries (as of {date}). {license}.", parts)
+        : T.count(s.size, "{n} entry. {license}.", "{n} entries. {license}.", parts));
+    }
+    source("km-pron", [out("https://en.wiktionary.org/wiki/Module:km-pron", "Module:km-pron")], T("Wiktionary’s sound rules. CC BY-SA 4.0."));
+    source("systems", [out("https://www.eki.ee/wgrs/rom1_km.pdf", T("UNGEGN report")), " & ", out("https://www.loc.gov/catdir/cpso/romanization/khmer.pdf", T("ALA-LC table"))], T("The rules of the other three systems."));
+    $("sources").replaceChildren(...credits.sort((a, b) => a[0] - b[0]).map(c => c[1]), el("li", {}, el("span", { textContent: T("This page") }),
+      el("span", { className: "source-note", textContent: T("Set in Arimo, Cambo, Tinos, and Noto Serif Khmer, with handwriting after EMS Allure, all under the SIL Open Font License. The wordmark and the icon are built from AngloAngkor, a commercial font, under its license, and are not covered by the MIT License.") })));
   }
-  source("km-pron", [out("https://en.wiktionary.org/wiki/Module:km-pron", "Module:km-pron")], "Wiktionary’s sound rules. CC BY-SA 4.0.");
-  source("systems", [out("https://www.eki.ee/wgrs/rom1_km.pdf", "UNGEGN report"), " & ", out("https://www.loc.gov/catdir/cpso/romanization/khmer.pdf", "ALA-LC table")], "The rules of the other three systems.");
-  $("sources").append(...credits.sort((a, b) => a[0] - b[0]).map(c => c[1]), el("li", {}, el("span", { textContent: "This page" }),
-    el("span", { className: "source-note", textContent: "Set in Arimo, Cambo, Tinos, and Noto Serif Khmer, with handwriting after EMS Allure, all under the SIL Open Font License. The wordmark and the icon are built from AngloAngkor, a commercial font, under its license, and are not covered by the MIT License." })));
+  showSources();
 
   // Only the fragment carries text. It stays out of the HTTP request. Open a
   // new tab so the original is still here when the reader brings back Unicode.
@@ -217,10 +231,10 @@
     const people = showNames ? R.findNames(tokens) : [];
     inNames = new Set(people.flat());
     const lemmas = tokens.filter(t => t.type === "word"), guessed = lemmas.filter(t => t.source === "rules").length;
-    const none = !tokens.length && note.hidden && input.value.trim() ? "No Khmer could be identified in this text." : "";
+    const none = !tokens.length && note.hidden && input.value.trim() ? T("No Khmer could be identified in this text.") : "";
     box.replaceChildren();
     if (!tokens.length && !note.hidden) {
-      box.append(el("div", { className: "results-empty" }, "Convert your text with ", el("i", {}, "Khmercode"), " and paste the output above to transcribe it."));
+      box.append(el("div", { className: "results-empty" }, ...T.nodes("Convert your text with *Khmercode* and paste the output above to transcribe it.")));
     } else if (none) {
       box.append(el("div", { className: "results-empty", textContent: none }));
     } else if (!tokens.length) {
@@ -230,8 +244,8 @@
         b.addEventListener("click", () => { input.value = x; input.dispatchEvent(new Event("input")); update(); input.focus(); });
         row.append(b);
       }
-      box.append(el("div", { className: "results-empty" }, el("p", { textContent: "Enter Khmer text above to transcribe it, or try one of these:" }), el("p"), row));
-    } else if (!sys.length && !people.length) box.append(el("div", { className: "results-empty", textContent: "Select at least one transcription system below." }));
+      box.append(el("div", { className: "results-empty" }, el("p", { textContent: T("Enter Khmer text above to transcribe it, or try one of these:") }), el("p"), row));
+    } else if (!sys.length && !people.length) box.append(el("div", { className: "results-empty", textContent: T("Select at least one transcription system below.") }));
     else for (const s of sys) box.append(resultRow(s));
     if (people.length) box.append(namesRow(people));
 
@@ -254,7 +268,10 @@
     $("lemmaSection").hidden = !grid.childElementCount;
     $("legend").hidden = !guessed;
     if (tokens.length) lookLater();
-    say(!tokens.length ? none : !lemmas.length ? "No Khmer words in this text." : count(lemmas.length, "lemma", "lemmas") + (guessed ? ` (${guessed.toLocaleString("en")} guessed by rule)` : ""));
+    const counts = { n: figure(lemmas.length), m: figure(guessed) };
+    say(!tokens.length ? none : !lemmas.length ? T("No Khmer words in this text.")
+      : guessed ? T.count(lemmas.length, "{n} lemma ({m} guessed by rule)", "{n} lemmas ({m} guessed by rule)", counts)
+      : T.count(lemmas.length, "{n} lemma", "{n} lemmas", counts));
     renderFixes();
     if (selected >= 0) {
       openEditor(selected, false);
@@ -273,10 +290,10 @@
       seen.add(name);
       p.forEach((i, k) => { if (k) parts.push({ s: " " }); const n = R.nameOf(tokens[i]); parts.push({ s: n.text, i, guess: !n.sure }); });
     }
-    return resultRow({ name: "Names (as usually spelled)" }, parts);
+    return resultRow({ name: T("Names (as usually spelled)") }, parts);
   }
   function resultRow(s, parts = R.partsFor(tokens, s.id)) {
-    const text = el("div", { className: "result-text", lang: "km-Latn" });
+    const text = el("div", { className: "result-text", lang: "km-Latn" }), system = nameOf(s);
     for (const p of parts) {
       if (p.i !== undefined) {
         const n = el("span", { className: "res-lemma" + ((p.guess ?? tokens[p.i].source === "rules") ? " is-guessed" : ""), });
@@ -287,10 +304,10 @@
       } else text.append(p.gap ? el("span", { className: "lemma-gap", textContent: p.s }) : p.s);
     }
     const line = parts.map(p => p.s).join("");
-    const copy = el("button", { type: "button", className: "btn btn-sm btn-copy", title: "Copy", "aria-label": `Copy ${s.name}` }, ICONS.copy());
-    copy.addEventListener("click", () => copyText(copy, line, s.name));
+    const copy = el("button", { type: "button", className: "btn btn-sm btn-copy", title: T("Copy"), "aria-label": T("Copy {system}", { system }) }, ICONS.copy());
+    copy.addEventListener("click", () => copyText(copy, line, system));
     return el("div", { className: "result-row" },
-      el("div", {}, el("div", { className: "result-meta" }, el("h3", { className: "sys-name", textContent: s.name })), text), copy);
+      el("div", {}, el("div", { className: "result-meta" }, el("h3", { className: "sys-name", textContent: system })), text), copy);
   }
 
   function lemmaCard(t, i, sys) {
@@ -300,18 +317,20 @@
     const open = el("button", { type: "button", className: "lemma-open", "aria-expanded": "false" }, el("span", { className: "lemma-khmer", lang: "km", textContent: t.text }));
     const rows = el("span", { className: "lemma-readings" });
     for (const s of sys) rows.append(el("span", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: s.short }), el("span", { lang: "km-Latn", textContent: wrapped(s, t.out[s.id]) })));
-    if (inNames.has(i)) rows.append(el("span", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: "Name" }), el("span", { lang: "km-Latn", textContent: R.nameOf(t).text })));
+    if (inNames.has(i)) rows.append(el("span", { className: "lemma-reading-line" }, el("span", { className: "lemma-sys-tag", textContent: T("Name") }), el("span", { lang: "km-Latn", textContent: R.nameOf(t).text })));
     if (rows.childElementCount) open.append(rows);
     card.append(open);
     const article = R.articleOf(t.text);
     if (article) {
       // One sense for each of the first two parts of speech: ខ្ញុំ is a servant, but mostly "I".
-      const brief = article.senses.slice(0, 2).map(x => x[1][0]).join("; "), of = article.form ? [article.form + " ", el("span", { lang: "km", textContent: article.title }), brief && ": "] : [];
-      if (brief || of.length) open.append(el("span", { className: "lemma-meaning", lang: "en" }, ...of, brief));
+      // The meaning is English in every language of the page.
+      const brief = article.senses.slice(0, 2).map(x => x[1][0]).join("; ");
+      if (article.form) open.append(el("span", { className: "lemma-meaning", lang: language() }, ...T.nodes(article.form + (brief ? " {word}: {meaning}" : " {word}"), { word: el("span", { lang: "km", textContent: article.title }), meaning: el("span", { lang: "en", textContent: brief }) })));
+      else if (brief) open.append(el("span", { className: "lemma-meaning", lang: "en" }, brief));
       card.append(articleLink(article));
     }
-    if (!article?.senses.length && G.LETTERS[t.text]) open.append(el("span", { className: "lemma-meaning", lang: "en", textContent: G.LETTERS[t.text] }));
-    if (guess) open.append(el("span", { className: "sr-only", textContent: "guessed by rule" }));
+    if (!article?.senses.length && G.LETTERS[t.text]) open.append(el("span", { className: "lemma-meaning", lang: language(), textContent: T(G.LETTERS[t.text]) }));
+    if (guess) open.append(el("span", { className: "sr-only", textContent: T.said("guessed by rule", "Guessed by rule") }));
     card.dataset.i = i;
     open.addEventListener("click", () => selected === i ? closeEditor() : openEditor(i, true, true));
     return card;
@@ -331,13 +350,13 @@
     let d = G.describe(t.text), rows = null;
     // A sign with a sound of its own says how each system writes it.
     if (t.type === "sign") {
-      if (!G.SIGNS[t.text]) d = { name: "Srak " + t.out.geographic.split(" ~ ")[0], khmer: "ស្រៈអ" + t.text, note: t.out.wiktionary.includes("~") ? G.VOWEL : G.VOWEL_ONE };
+      if (!G.SIGNS[t.text]) d = { name: "Srak " + t.out.geographic.split(" ~ ")[0], khmer: "ស្រៈអ" + t.text, note: T(t.out.wiktionary.includes("~") ? G.VOWEL : G.VOWEL_ONE) };
       rows = el("span", { className: "tip-readings" });
       for (const s of sys) rows.append(el("span", {}, el("span", { className: "lemma-sys-tag", textContent: s.short }), el("span", { lang: "km-Latn", textContent: wrapped(s, t.out[s.id]) })));
     }
     const note = signNote(d);
     if (rows && rows.childElementCount) note.splice(d.name ? 1 : 0, 0, rows);
-    const n = el("span", { className: "lemma-mark", lang: "km", tabIndex: 0, role: "note" }, shown1(t.text), el("span", { className: "tip", lang: "en" }, ...note));
+    const n = el("span", { className: "lemma-mark", lang: "km", tabIndex: 0, role: "note" }, shown1(t.text), el("span", { className: "tip", lang: language() }, ...note));
     if (t.type === "sign") n.dataset.i = i;
     if (!d.name) n.dataset.plain = "1";
     // Starts at the sign, or further left where it would run off the page.
@@ -351,7 +370,7 @@
     return n;
   }
   function articleLink(a) {
-    return el("a", { className: "sys-link article-link", href: a.url, target: "_blank", rel: "noopener", "aria-label": `${a.title} in Wiktionary` }, "Wiktionary", ICONS.link());
+    return el("a", { className: "sys-link article-link", href: a.url, target: "_blank", rel: "noopener", "aria-label": T("{word} in Wiktionary", { word: a.title }) }, "Wiktionary", ICONS.link());
   }
 
   async function copyText(button, text, name) {
@@ -365,9 +384,9 @@
     }
     button.classList.toggle("copied", ok);
     button.replaceChildren(ok ? ICONS.done() : ICONS.cross());
-    button.title = ok ? "Copied" : "The browser refused to copy";
-    $("status").textContent = ok ? `${name} copied.` : "The browser refused to copy. Select the text and copy it by hand.";
-    setTimeout(() => { button.classList.remove("copied"); button.replaceChildren(ICONS.copy()); button.title = "Copy"; }, 1400);
+    button.title = ok ? T("Copied") : T("The browser refused to copy");
+    $("status").textContent = ok ? T("{system} copied.", { system: name }) : T("The browser refused to copy. Select the text and copy it by hand.");
+    setTimeout(() => { button.classList.remove("copied"); button.replaceChildren(ICONS.copy()); button.title = T("Copy"); }, 1400);
   }
 
   // Pointing at a lemma lights it up in every row.
@@ -429,7 +448,7 @@
     for (const b of $("correctionsList").querySelectorAll(".corr-edit")) {
       const above = selected >= 0 && tokens[selected]?.text === b.dataset.w;
       b.disabled = above || !b.dataset.ok;
-      b.title = above ? "Already open in the breakdown" : b.dataset.ok ? "Edit reading" : "Cannot be read alone";
+      b.title = above ? T("Already open in the breakdown") : b.dataset.ok ? T("Edit reading") : T("Cannot be read alone");
       b.setAttribute("aria-expanded", aside === b.dataset.w);
     }
   }
@@ -448,8 +467,9 @@
     $("lemmaEditor").classList.toggle("is-entering", enter);
     $("editorKhmer").textContent = t.text;
     // Where the lemma starts and ends may be a correction even when its reading is a guess.
-    const how = fixes.words[t.text] === "" ? "Joined by you" : t.cut ? "Split by you" : "";
-    $("editorStatus").textContent = how ? how + (t.source === "rules" ? " (read by rule)" : "") : SOURCE[t.source];
+    const ruled = t.source === "rules";
+    $("editorStatus").textContent = fixes.words[t.text] === "" ? ruled ? T("Joined by you (read by rule)") : T("Joined by you")
+      : t.cut ? ruled ? T("Split by you (read by rule)") : T("Split by you") : T(SOURCE[t.source]);
     const reading = $("editReading");
     reading.value = t.readings[0] || "";
     $("alternatives").hidden = t.readings.length < 2;
@@ -457,7 +477,7 @@
     const own = fixes.words[t.text] || "";
     for (const r of own ? [...t.readings.filter(x => x !== own), own] : t.readings) {
       const b = el("button", { type: "button", className: "btn btn-sm btn-ghost" + (r === own ? " is-own" : "") }, el("span", { lang: "km", textContent: r }), el("span", { lang: "km-Latn", textContent: P.convert(r, "tc") || "" }));
-      if (r === own) b.title = "Saved reading";
+      if (r === own) b.title = T("Saved reading");
       b.dataset.r = r;
       b.addEventListener("click", () => { reading.value = r; preview(); showEditor(); });
       $("alternatives").append(b);
@@ -465,22 +485,23 @@
     const spellings = R.namesOf(t.text);
     if (spellings.length) {
       $("nameSpellings").hidden = false;
-      $("nameSpellings").append(el("div", { className: "field-label", textContent: "As a personal name" }), el("p", { lang: "km-Latn", textContent: Intl.ListFormat ? new Intl.ListFormat("en-US", { type: "disjunction" }).format(spellings) : spellings.join(", ") }));
+      $("nameSpellings").append(el("div", { className: "field-label", textContent: T("As a personal name") }), el("p", { lang: "km-Latn", textContent: Intl.ListFormat ? new Intl.ListFormat([language(), "en"], { type: "disjunction" }).format(spellings) : spellings.join(", ") }));
     }
     const article = R.articleOf(t.text);
     if (article && article.senses.length) {
+      const word = () => el("span", { lang: "km", textContent: article.title });
       $("meanings").hidden = false;
       // A form of another word says so first: the article and its meanings are that word's.
       $("meanings").append(...article.form
-        ? [el("div", { className: "field-label" }, "Meaning (from ", el("span", { lang: "km", textContent: article.title }), " in ", articleLink(article), ")"),
-          el("p", {}, article.form[0].toUpperCase() + article.form.slice(1) + " ", el("span", { lang: "km", textContent: article.title }), " (", el("span", { lang: "km-Latn", textContent: R.lineFor(R.romanize(article.title), "wiktionary") }), ").")]
-        : [el("div", { className: "field-label" }, "Meaning (from ", articleLink(article), ")")]);
-      for (const [p, list] of article.senses) $("meanings").append(el("p", {}, el("i", { textContent: p }), el("span", { textContent: list.join("; ") })));
+        ? [el("div", { className: "field-label" }, ...withLink(T.nodes("Meaning (from {word} in Wiktionary)", { word: word() }), articleLink(article))),
+          el("p", {}, ...T.nodes(article.form[0].toUpperCase() + article.form.slice(1) + " {word} ({reading}).", { word: word(), reading: el("span", { lang: "km-Latn", textContent: R.lineFor(R.romanize(article.title), "wiktionary") }) }))]
+        : [el("div", { className: "field-label" }, ...withLink([T("Meaning (from Wiktionary)")], articleLink(article)))]);
+      for (const [p, list] of article.senses) $("meanings").append(el("p", { lang: "en" }, el("i", { textContent: p }), el("span", { textContent: list.join("; ") })));
     }
     else if (G.LETTERS[t.text]) {
       // What the page itself says of a letter, in full: the card cuts it short.
       $("meanings").hidden = false;
-      $("meanings").append(el("div", { className: "field-label", textContent: "About this letter" }), el("p", { textContent: G.LETTERS[t.text] }));
+      $("meanings").append(el("div", { className: "field-label", textContent: T("About this letter") }), el("p", { textContent: T(G.LETTERS[t.text]) }));
     }
 
     const pieces = R.splitClusters(t.text), next = i >= 0 ? tokens[i + 1] : null;
@@ -499,7 +520,7 @@
     pieces.forEach((p, k) => {
       if (k) {
         const a = pieces.slice(0, k).join(""), b = pieces.slice(k).join("");
-        const cut = el("button", { type: "button", className: "btn btn-sm btn-ghost", "aria-label": `Split into ${a} and ${b}` }, ICONS.cut());
+        const cut = el("button", { type: "button", className: "btn btn-sm btn-ghost", "aria-label": T("Split into {a} and {b}", { a, b }) }, ICONS.cut());
         cut.addEventListener("click", () => change(f => split(f, t, a, b), nearest));
         $("splitRow").append(cut);
       }
@@ -544,7 +565,7 @@
     });
     $("closeEditorBtn").addEventListener("click", () => closeEditor());
     // A row that leaves the list is announced there, with the arrow that brings it back.
-    $("resetBtn").addEventListener("click", () => { $("editLive").textContent = change(f => { delete f.words[t.text]; }, stay, i < 0) ? "" : "Saved reading removed."; });
+    $("resetBtn").addEventListener("click", () => { $("editLive").textContent = change(f => { delete f.words[t.text]; }, stay, i < 0) ? "" : T("Saved reading removed."); });
     reading.addEventListener("input", preview);
     $("editorForm").addEventListener("submit", e => {
       e.preventDefault();
@@ -552,7 +573,7 @@
       if ((goodReading(r) || listed(t, r)) && !adds(t, r)) {
         const had = !!fixes.words[t.text];
         const lost = change(f => { f.words[t.text] = r; }, stay, i < 0);
-        $("editLive").textContent = lost ? "" : fixes.words[t.text] === r ? "Reading saved." : had ? "Saved reading removed." : "Nothing to save: this is the reading of the dictionaries.";
+        $("editLive").textContent = lost ? "" : fixes.words[t.text] === r ? T("Reading saved.") : had ? T("Saved reading removed.") : T("Nothing to save: this is the reading of the dictionaries.");
       }
     });
     preview();
@@ -584,7 +605,7 @@
     // reading of the dictionaries it would seem to remove that one.
     const own = fixes.words[t.text];
     $("resetBtn").hidden = !own || r !== tidy(own);
-    $("editorFields").replaceChildren(...R.SYSTEMS.map(s => el("div", { className: "field-group" }, el("span", { className: "field-label", textContent: s.name }), el("span", { className: "field-value", lang: "km-Latn", textContent: wrapped(s, out[s.id]) }))));
+    $("editorFields").replaceChildren(...R.SYSTEMS.map(s => el("div", { className: "field-group" }, el("span", { className: "field-label", textContent: nameOf(s) }), el("span", { className: "field-value", lang: "km-Latn", textContent: wrapped(s, out[s.id]) }))));
   }
   // Releasing a selection outside the editor can click a common ancestor.
   // Remember only the originating press. Never cancel native text selection.
@@ -602,7 +623,7 @@
     editorPress = null;
     if (inside) return;
     if (selected < 0 && aside === null) return;
-    if (e.composedPath().some(n => n.matches?.("#lemmaEditor, .lemma-open, .corr-edit, #keyboardPanel, .kb-fab, [data-khmer-keyboard]"))) return;
+    if (e.composedPath().some(n => n.matches?.("#lemmaEditor, .lemma-open, .corr-edit, #keyboardPanel, .kb-fab, [data-khmer-keyboard], #languageToggle"))) return;
     if (!e.detail && e.target.closest?.(".systems-bar")) return; // Keyboard toggles retain the reading being edited.
     closeEditor(false);
     keyboard.sync();
@@ -657,6 +678,9 @@
     }
   }
   let saved = true;
+  // The message under the list, kept as what makes it, so that another language can say it again.
+  let message = () => "";
+  const tell = says => { message = says; $("correctionsMessage").textContent = says(); };
   // The correction that an action in the list took off it: its kind, its letters, what it said, and its place. It can be
   // brought back until another one is removed, its letters are corrected anew, a file is imported, or the list is closed.
   // What is done in a card leaves the offer where it is, so that nothing below the card goes and moves the page.
@@ -666,7 +690,7 @@
     if (!removed) return;
     removed = null;
     $("undoRemove").hidden = true;
-    if (saved) $("correctionsMessage").textContent = "";
+    if (saved) tell(() => "");
   }
   // The trash can of a row, or of the last one. With none left, the arrow that brings the last row back.
   function binAt(k) {
@@ -696,9 +720,9 @@
     saved = store.set("corrections", fixes);
     R.setCorrections(fixes);
     update();
-    const line = !saved ? "The correction applies now, but this browser refused to save it." : removed ? "Correction removed." : "";
+    const says = () => !saved ? T("The correction applies now, but this browser refused to save it.") : removed ? T("Correction removed.") : "";
     // A line that only stays is not written again: a screen reader would say it again.
-    if (lost || line !== $("correctionsMessage").textContent) $("correctionsMessage").textContent = line;
+    if (lost || says() !== $("correctionsMessage").textContent) tell(says); else message = says;
     $("undoRemove").hidden = !removed;
     if (!saved) $("correctionsDetails").open = true;
     (focus ? focus() : openerOf(at) || grid.querySelector(".lemma-open"))?.focus({ preventScroll: true });
@@ -727,7 +751,7 @@
 
   function renderFixes() {
     const all = [...Object.keys(fixes.words).map(w => ["words", w]), ...Object.keys(fixes.splits).map(w => ["splits", w])];
-    $("correctionsCount").textContent = `(${all.length.toLocaleString("en")})`;
+    $("correctionsCount").textContent = `(${figure(all.length)})`;
     $("exportBtn").disabled = !all.length;
     if (!$("correctionsDetails").open) return;
     // The list is made anew, so an editor open in it is put back, with what was being typed.
@@ -740,13 +764,13 @@
     R.setCorrections(fixes);
     $("correctionsList").replaceChildren(...all.map(([kind, w], k) => {
       const what = kind === "splits" ? fixes.splits[w].join(" | ") : w;
-      const remove = el("button", { type: "button", className: "corr-remove", title: "Remove", "aria-label": `Remove the correction for ${w}` }, ICONS.trash());
+      const remove = el("button", { type: "button", className: "corr-remove", title: T("Remove"), "aria-label": T("Remove the correction for {word}", { word: w }) }, ICONS.trash());
       Object.assign(remove.dataset, { kind, w });
       remove.addEventListener("click", () => change(f => { delete f[kind][w]; }, () => binAt(k), true));
       const actions = el("span", { className: "corr-actions" }, remove);
       // A reading or a join can be edited where it is listed; a split names several lemmas, which the breakdown edits.
       if (kind === "words") {
-        const pen = el("button", { type: "button", className: "corr-remove corr-edit", title: "Edit reading", "aria-label": `Edit the reading of ${w}`, "aria-expanded": "false" }, ICONS.pen());
+        const pen = el("button", { type: "button", className: "corr-remove corr-edit", title: T("Edit reading"), "aria-label": T("Edit the reading of {word}", { word: w }), "aria-expanded": "false" }, ICONS.pen());
         pen.dataset.w = w;
         if (asLemma(w)) pen.dataset.ok = "1";
         pen.addEventListener("click", () => aside === w ? closeEditor() : openAside(w, true, true));
@@ -761,7 +785,7 @@
       if (fixes.words[kept] !== undefined) openAside(kept, false);
       if (aside !== null && typing != null) { $("editReading").value = typing; preview(); }
     }
-    if (!all.length) $("correctionsList").append(el("li", { className: "folded-note", textContent: "No corrections yet." }));
+    if (!all.length) $("correctionsList").append(el("li", { className: "folded-note", textContent: T("No corrections yet.") }));
   }
   $("correctionsDetails").addEventListener("toggle", () => { if (!$("correctionsDetails").open) forget(); renderFixes(); });
   // A key held down presses a button once: the focus goes on to the trash can of another row.
@@ -777,7 +801,7 @@
     // Back to its own place in the list.
     change(f => { const all = Object.entries(f[kind]).filter(([x]) => x !== w); all.splice(k, 0, [w, was]); f[kind] = Object.fromEntries(all); },
       () => binOf(kind, w), true, true);
-    $("editLive").textContent = "Correction restored.";
+    $("editLive").textContent = T("Correction restored.");
   });
   $("exportBtn").addEventListener("click", () => {
     const a = el("a", { download: "khmeroman-corrections.json", href: URL.createObjectURL(new Blob([JSON.stringify(fixes, null, 2)], { type: "application/json" })) });
@@ -789,18 +813,20 @@
     const f = e.target.files[0];
     if (!f) return;
     forget();
-    let message;
     try {
       const raw = JSON.parse(await f.text()), c = cleanFixes(raw), n = size(c), lost = size(raw) - n;
       let over = 0;
       const put = (mine, theirs) => { for (const w of Object.keys(theirs)) { if (mine[w] !== undefined && String(mine[w]) !== String(theirs[w])) over++; mine[w] = theirs[w]; } };
       if (n) change(x => { put(x.words, c.words); put(x.splits, c.splits); }, () => $("importBtn"));
-      message = (n ? count(n, "correction", "corrections") + " imported" + (over ? `, ${over.toLocaleString("en")} in place of yours.` : ".") : "This file holds no usable corrections.")
-        + (n && lost > 0 ? ` ${count(lost, "entry was", "entries were")} not valid and left out.` : "")
-        + (n && !saved ? ` This browser refused to save ${n === 1 ? "it: it applies" : "them: they apply"} until the page is closed.` : "");
-    } catch { message = "This file could not be read. Choose one exported from this page."; }
+      const refused = !saved;
+      tell(() => !n ? T("This file holds no usable corrections.") : [
+        over ? T.count(n, "{n} correction imported, {m} in place of yours.", "{n} corrections imported, {m} in place of yours.", { n: figure(n), m: figure(over) })
+          : T.count(n, "{n} correction imported.", "{n} corrections imported.", { n: figure(n) }),
+        lost > 0 && T.count(lost, "{n} entry was not valid and left out.", "{n} entries were not valid and left out.", { n: figure(lost) }),
+        refused && T.count(n, "This browser refused to save it: it applies until the page is closed.", "This browser refused to save them: they apply until the page is closed.")
+      ].filter(Boolean).join(" "));
+    } catch { tell(() => T("This file could not be read. Choose one exported from this page.")); }
     e.target.value = "";
-    $("correctionsMessage").textContent = message;
   });
 
   // ---- Newer entries, online and only when turned on ----
@@ -816,21 +842,27 @@
     if (e.key === "Escape") onlineHint.classList.add("dismissed");
   });
   for (const event of ["pointerenter", "focusin"]) onlineHint.addEventListener(event, () => onlineHint.classList.remove("dismissed"));
-  const HELP = $("onlineHelp").textContent, COPY = HELP.slice(HELP.indexOf("Without it, ") + 12).replace(/^./, c => c.toUpperCase());
   let unreached = false;
   const connected = () => navigator.onLine !== false;
+  // On a small screen, only the word for "Online" shows. Where it does not open the phrase, it stands beside it.
+  function onlineLabel() {
+    const all = T("Online look-up enabled"), short = T("Online"), rest = text => el("span", { className: "pill-rest", textContent: text });
+    return all.startsWith(short) ? el("span", {}, short, rest(all.slice(short.length))) : el("span", {}, el("span", { className: "pill-short", textContent: short }), rest(all));
+  }
   function showNetwork() {
     const on = online.checked && connected();
     online.disabled = !connected();
     // A control grayed because of the network says so where the pointer rests: on its label, since a disabled box
     // shows no tooltip of its own in every browser.
-    online.closest("label").title = connected() ? "" : "Unavailable: no network connection";
-    $("network").replaceChildren(on ? ICONS.globe() : ICONS.globeOff(), on ? el("span", {}, "Online", el("span", { className: "pill-rest", textContent: " look-up enabled" })) : "Offline");
+    online.closest("label").title = connected() ? "" : T("Unavailable: no network connection");
+    $("network").replaceChildren(on ? ICONS.globe() : ICONS.globeOff(), on ? onlineLabel() : T("Offline"));
     // A small screen has no room for the label, but always says that words are sent.
     $("network").classList.toggle("is-on", on);
-    $("network").title = on ? "Components of your text are looked up on wiktionary.org" : connected() ? "No online look-up" : "No network connection: nothing can leave this page";
-    const help = !connected() ? "No network connection. " + COPY : unreached && online.checked ? "wiktionary.org could not be reached. " + COPY : HELP;
-    $("onlineHelp").classList.toggle("is-warning", help !== HELP);
+    $("network").title = on ? T("Components of your text are looked up on wiktionary.org") : connected() ? T("No online look-up") : T("No network connection: nothing can leave this page");
+    const failed = unreached && online.checked, help = !connected() ? T("No network connection. The built-in copy is used, which is refreshed monthly.")
+      : failed ? T("wiktionary.org could not be reached. The built-in copy is used, which is refreshed monthly.")
+      : T("Sends components of your text to wiktionary.org. Without it, the built-in copy is used, which is refreshed monthly.");
+    $("onlineHelp").classList.toggle("is-warning", !connected() || failed);
     if ($("onlineHelp").textContent !== help) $("onlineHelp").textContent = help;
   }
   showNetwork();
@@ -884,6 +916,18 @@
     clearTimeout(timer);
     input.value = "";
     update();
+  });
+  // Another language: what this script has drawn is drawn again. The text, an open editor, and what is typed in it stay.
+  window.KhmerTexts.onChange(() => {
+    showTheme(root.getAttribute("data-theme"));
+    for (const draw of ticks) draw();
+    showSources();
+    showNetwork();
+    if (!note.hidden) $("legacyLive").textContent = $("legacyText").textContent + " " + link.textContent;
+    // What was read aloud is not read again. The count of the lemmas follows.
+    $("editLive").textContent = $("status").textContent = "";
+    $("correctionsMessage").textContent = message();
+    render();
   });
   update();
 })();

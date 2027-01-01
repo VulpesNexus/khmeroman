@@ -17,13 +17,18 @@
   ];
   const SPACE = ["Space", "\u200B", " ", "\u00A0"];
   const NAMES = { "\u200B": "invisible space", " ": "space", "\u00A0": "no-break space", "\u200C": "ZWNJ", "\u200D": "ZWJ" };
+  // The abbreviations stay as they are in every language.
+  const named = t => { const { T } = root.KhmerTexts, name = NAMES[t]; return !name || /^ZW/.test(name) ? name : name === "space" ? T.said(name, "Space") : T(name); };
   // A mark that sits on a consonant is shown on a dotted circle.
-  const shown = t => NAMES[t] || (/^\p{M}/u.test(t) ? "\u25CC" + t : t);
+  const shown = t => named(t) || (/^\p{M}/u.test(t) ? "\u25CC" + t : t);
 
   function start({ input, load, save }) {
+    const { T } = root.KhmerTexts;
     const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
     let panel = null, fab = null, folded = false, layer = 0, sticky = 0, physical = load() === true;
     const keys = new Map();
+    // What writes the words on the panel and its buttons, now and again in another language.
+    const words = [], write = now => { words.push(now); now(); };
     // The field the keys type in: the last one that had the cursor, or the text box once that field is gone.
     const typable = n => (n instanceof HTMLTextAreaElement || n instanceof HTMLInputElement && /^(text|search)$/.test(n.type)) && !n.readOnly && !n.disabled;
     let field = input;
@@ -60,33 +65,34 @@
         b.textContent = shown(t);
         b.disabled = !t;
         b.dataset.t = t;
-        b.setAttribute("aria-label", NAMES[t] || t);
+        b.setAttribute("aria-label", named(t) || t);
         b.classList.toggle("is-word", !!NAMES[t]);
       }
       panel.querySelector("[data-layer='1']").setAttribute("aria-pressed", n === 1);
       panel.querySelector("[data-layer='2']").setAttribute("aria-pressed", n === 2);
     }
     function build() {
-      const close = el("button", { type: "button", className: "icon-btn", title: "Close", innerHTML: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' });
-      close.setAttribute("aria-label", "Close the keyboard");
-      const fold = el("button", { type: "button", className: "icon-btn", title: "Minimize", innerHTML: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="12" x2="18" y2="12"/></svg>' });
-      fold.setAttribute("aria-label", "Minimize the keyboard");
+      const close = el("button", { type: "button", className: "icon-btn", innerHTML: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' });
+      write(() => { close.title = T("Close"); close.setAttribute("aria-label", T("Close the keyboard")); });
+      const fold = el("button", { type: "button", className: "icon-btn", innerHTML: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="12" x2="18" y2="12"/></svg>' });
+      write(() => { fold.title = T("Minimize"); fold.setAttribute("aria-label", T("Minimize the keyboard")); });
       const box = el("input", { type: "checkbox", checked: physical });
-      const bar = el("div", { className: "kb-bar" }, el("span", { className: "kb-title", textContent: "Khmer keyboard" }),
-        el("label", { className: "sys-check kb-physical" }, box, el("span", { className: "check-box", innerHTML: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' }), "Type with my own keys"), fold, close);
+      const title = el("span", { className: "kb-title" }), own = document.createTextNode("");
+      const bar = el("div", { className: "kb-bar" }, title,
+        el("label", { className: "sys-check kb-physical" }, box, el("span", { className: "check-box", innerHTML: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' }), own), fold, close);
       panel = el("div", { className: "kb-panel", id: "keyboardPanel" }, bar);
       panel.setAttribute("role", "group");
-      panel.setAttribute("aria-label", "Khmer keyboard");
+      write(() => { title.textContent = T("Khmer keyboard"); own.data = T("Type with my own keys"); panel.setAttribute("aria-label", title.textContent); });
       const key = (code, cls = "") => { const b = el("button", { type: "button", className: "kb-key " + cls, lang: "km" }); keys.set(code, b); return b; };
       for (const row of ROWS) panel.append(el("div", { className: "kb-row" }, ...row.map(k => key(k[0]))));
       const mod = (n, text) => { const b = el("button", { type: "button", className: "kb-key kb-mod", textContent: text }); b.dataset.layer = n; return b; };
       const back = el("button", { type: "button", className: "kb-key kb-mod", textContent: "\u232B" });
-      back.setAttribute("aria-label", "Delete the sign before the cursor");
+      write(() => back.setAttribute("aria-label", T("Delete the sign before the cursor")));
       back.dataset.back = "1";
       // Not a key of the layout: the same on every layer.
       const hyphen = key("Hyphen", "kb-hyphen");
       hyphen.lang = "en"; hyphen.textContent = "-"; hyphen.dataset.t = "-";
-      hyphen.setAttribute("aria-label", "hyphen");
+      write(() => hyphen.setAttribute("aria-label", T.said("hyphen", "Hyphen")));
       panel.append(el("div", { className: "kb-row" }, mod(1, "Shift"), mod(2, "AltGr"), key("Space", "kb-space"), hyphen, back));
       document.body.append(panel);
       show(0);
@@ -141,8 +147,8 @@
       fab.style.top = Math.round(y ?? (corner.y === "end" ? h - s - EDGE : EDGE)) + "px";
     }
     function buildFab() {
-      fab = el("button", { type: "button", className: "kb-fab", title: "Show the Khmer keyboard", hidden: true, innerHTML: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="6" y2="10"/><line x1="10" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="14" y2="10"/><line x1="18" y1="10" x2="18" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>' });
-      fab.setAttribute("aria-label", "Show the Khmer keyboard");
+      fab = el("button", { type: "button", className: "kb-fab", hidden: true, innerHTML: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><line x1="6" y1="10" x2="6" y2="10"/><line x1="10" y1="10" x2="10" y2="10"/><line x1="14" y1="10" x2="14" y2="10"/><line x1="18" y1="10" x2="18" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>' });
+      write(() => { fab.title = T("Show the Khmer keyboard"); fab.setAttribute("aria-label", fab.title); });
       fab.setAttribute("aria-controls", "keyboardPanel");
       fab.setAttribute("aria-expanded", "false");
       document.body.append(fab);
@@ -228,6 +234,12 @@
       if (sticky) show(sticky = 0);
     }, true);
     document.addEventListener("keyup", e => { if (opened() && typable(e.target) && physical && !sticky) show(held(e)); }, true);
+    root.KhmerTexts.onChange(() => {
+      if (!panel) return;
+      for (const again of words) again();
+      show(layer);
+      if (shown0()) place();
+    });
     return { sync: mark };
   }
 

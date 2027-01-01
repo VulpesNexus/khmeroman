@@ -572,7 +572,7 @@ test("corrections outlive a browser that refuses to save, a file replaces only w
     assert.deepEqual(await b.run(pill), [false, true]);
     await b.run("online.click()"); assert.deepEqual(await b.run(pill), [true, true]);
     await b.send("Emulation.setDeviceMetricsOverride", { width: 320, height: 700, deviceScaleFactor: 1, mobile: true });
-    assert.deepEqual(await b.run("[...document.querySelector('.site-header').querySelectorAll('button, .offline-pill')].map(e => e.getBoundingClientRect().right <= 304)"), [true, true, true]);
+    assert.deepEqual(await b.run("[...document.querySelector('.site-header').querySelectorAll('button:not([hidden]), .offline-pill')].map(e => e.getBoundingClientRect().right <= 304)"), [true, true, true]);
     await b.run("online.click()");
     assert.deepEqual(b.errors, []);
   } finally { await b.close(); }

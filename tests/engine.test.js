@@ -315,7 +315,7 @@ sys.argv.pop(0);runpy.run_path(sys.argv[0],run_name='__main__')
 
 test("the footer gives the version the changelog opens with", () => {
   const root = path.join(__dirname, ".."), read = f => fs.readFileSync(path.join(root, f), "utf8");
-  assert.equal(read("index.html").match(/<span id="version">([^<]+)<\/span>/)[1], read("CHANGELOG.md").match(/^## (\S+)/m)[1]);
+  assert.equal(read("index.html").match(/<span id="version"[^>]*>([^<]+)<\/span>/)[1], read("CHANGELOG.md").match(/^## (\S+)/m)[1]);
 });
 
 test("the two lightest text colors reach a contrast of 4.5:1 in both themes", () => {

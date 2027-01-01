@@ -387,6 +387,8 @@ body {
 }
 
 /* Results List */
+/* Three sizes of corner: a card 17 px, a frame inside it 7 px, and what stands inside such a frame 5 px. */
+.results-box, .lemma-editor, .kb-panel { --radius-btn: 5px; }
 .results-box {
   background: var(--bg-surface);
   border-radius: var(--radius-inner);
@@ -511,7 +513,7 @@ body {
 .lemma-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border-radius: var(--radius-inner);
   padding: 12px 14px;
   min-width: 112px;
   cursor: pointer;
@@ -582,7 +584,7 @@ body {
   margin-top: 16px;
   background: var(--bg-surface);
   border: 2px solid var(--ink-strong);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-inner);
   padding: 18px 20px;
   display: none;
 }
@@ -1171,7 +1173,7 @@ p, li, .legend-note span { text-wrap: pretty; }
 /* The keyboard button of a field sits inside it, at its end, and the text stops short of it. */
 .field-wrap { position: relative; display: flex; flex: 1; min-width: 0; }
 .field-wrap .field-input { flex: 1; min-width: 0; padding-right: 44px; }
-.field-wrap .field-kb { position: absolute; top: 50%; right: 5px; width: 34px; height: 34px; margin: -17px 0 0; }
+.field-wrap .field-kb { position: absolute; top: 50%; right: 5px; width: 34px; height: 34px; margin: -17px 0 0; border-radius: 3px; }
 @media (hover: none) and (pointer: coarse) { .field-wrap .field-input { padding-right: 11px; } }
 
 /* The parts of the editor are spaced by the form, so that the last one leaves no margin of its own above the frame's edge. */
@@ -1298,3 +1300,30 @@ details.folded-section summary { padding-block: calc(var(--gap) - 7px) calc(var(
    on both sites alike. */
 .results-empty:has(.btn) { padding-block: calc(var(--gap) - 5px) var(--gap); }
 @media (min-width: 721px) { .examples .btn-sm { min-height: 38px; } }
+/* The word that stands on a small screen for a phrase it does not open. */
+.pill-short { display: none; }
+@media (max-width: 720px) { .pill-short { display: inline; } }
+/* The hint of the empty box is in Khmer and English. In Khmer, the first is enough. */
+html[lang="km"] .in-english { display: none; }
+/* With a second button in the header, the narrowest phones have room for the picture of the first one only. */
+@media (max-width: 359px) {
+  #languageToggle:not([hidden]) + .theme-toggle > span:not(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* This wordmark is wider than those of the sister sites, and a label stands before the buttons while words are sent. So the
+   pictures take the place of the labels sooner here, and the narrowest phones get a smaller wordmark. */
+@media (max-width: 540px) {
+  .header-controls:has(#languageToggle:not([hidden])):has(.is-on) { gap: 8px; }
+  .header-controls:has(#languageToggle:not([hidden])):has(.is-on) :is(.offline-pill, #themeLabel) { font-size: 0; gap: 0; }
+}
+@media (max-width: 400px) {
+  #languageToggle:not([hidden]) + .theme-toggle { gap: 0; }
+  #languageToggle:not([hidden]) + .theme-toggle #themeLabel { font-size: 0; }
+}
+@media (max-width: 375px) {
+  .site-header:has(#languageToggle:not([hidden])) { gap: 8px; }
+  .site-header:has(#languageToggle:not([hidden])) .header-controls { gap: 6px; }
+  .site-header:has(#languageToggle:not([hidden])) .theme-toggle { padding: 0 9px; }
+}
+@media (max-width: 351px) {
+  .site-header:has(#languageToggle:not([hidden])) .wordmark svg { height: 28px; }
+}
