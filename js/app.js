@@ -3,7 +3,7 @@
   const R = window.KhmerRomanizer, P = window.KhmerPhonetic, G = window.KhmerSigns;
   const $ = id => document.getElementById(id);
   // A directory link on disk opens a file listing. Open the neighboring page itself.
-  if (location.protocol === "file:") for (const id of ["sisterLink", "khmersingLink"]) $(id)?.setAttribute("href", $(id).getAttribute("href") + "index.html");
+  if (location.protocol === "file:") for (const a of document.querySelectorAll('a[href^="../"]')) a.setAttribute("href", a.getAttribute("href") + "index.html");
   const el = (tag, props = {}, ...kids) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) k in n && k !== "list" ? n[k] = v : n.setAttribute(k, v);

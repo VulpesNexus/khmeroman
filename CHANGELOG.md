@@ -2,6 +2,10 @@
 
 The page is released by every push to *main*. A version number moves when the page changes for its readers; the monthly refresh of the Wiktionary data does not move it.
 
+## 1.8.3 — 2027-01-01
+
+- *About* names *Khmersing* as the way from Sing Khmer to Khmer script.
+
 ## 1.8.2 — 2027-01-01
 
 - An open card that is partly out of sight comes back into view with the next action in it.
